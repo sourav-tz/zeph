@@ -167,11 +167,10 @@ function Landing() {
 
       {/* CHATBOT PANEL – half height, rounded */}
       <div
-        className={`fixed right-4 bottom-4 w-full max-w-md z-50 transform transition-all duration-300 ${
-          showChat
+        className={`fixed right-4 bottom-4 w-full max-w-md z-50 transform transition-all duration-300 ${showChat
             ? "opacity-100 translate-y-0"
             : "opacity-0 translate-y-4 pointer-events-none"
-        }`}
+          }`}
       >
         <div className="h-[60vh] bg-white rounded-3xl shadow-2xl border border-gray-200 flex flex-col overflow-hidden">
           {/* header */}
@@ -193,11 +192,10 @@ function Landing() {
             {messages.map((m, i) => (
               <div
                 key={i}
-                className={`max-w-[80%] rounded-2xl px-3 py-2 ${
-                  m.from === "bot"
+                className={`max-w-[80%] rounded-2xl px-3 py-2 ${m.from === "bot"
                     ? "self-start bg-green-50 border border-green-100"
                     : "self-end bg-gray-100 border border-gray-200"
-                }`}
+                  }`}
               >
                 <p className="font-semibold mb-1 text-[11px] text-gray-500">
                   {m.from === "bot" ? "Zeph Bot" : "You"}
@@ -250,28 +248,37 @@ function Landing() {
       )}
 
       {/* HEADER */}
+      {/* HEADER - replace your current header with this */}
       <header
         className="fixed top-0 w-full z-30 h-20 transition-all duration-300 py-4 px-3 backdrop-blur-md"
         style={{ backgroundColor: navBg }}
       >
-        <div className="max-w-6xl mx-auto flex items-center justify-between">
+        <div className="relative h-full">
+          {/* LOGO - absolute left edge */}
           <div
-            className="flex gap-3 group cursor-pointer"
+            className="absolute left-4 top-1/2 transform -translate-y-1/2 flex gap-3 items-center cursor-pointer"
             onClick={() => navigate("/")}
+            style={{ zIndex: 40 }}
           >
             <img src="/logo.png" className="w-10 h-10 float-rotate" />
-            <h1 className="text-4xl font-bold text-white shimmer-text">
-              Zeph
-            </h1>
+            <h1 className="text-4xl font-bold text-white shimmer-text">Zeph</h1>
           </div>
 
-          <button
-            onClick={() => navigate("/signin")}
-            className="bg-green-700 text-white px-6 py-2 rounded-lg text-lg font-semibold
-                       transition shadow-2xl transform hover:scale-105 glow-effect slide-in"
-          >
-            Sign in
-          </button>
+          {/* optional centered content (keeps header height consistent) */}
+          <div className="mx-auto h-full flex items-center justify-center pointer-events-none">
+            {/* leave empty or put center items, but pointer-events-none prevents blocking clicks */}
+          </div>
+
+          {/* SIGN IN - absolute right edge */}
+          <div className="absolute right-4 top-1/2 transform -translate-y-1/2" style={{ zIndex: 40 }}>
+            <button
+              onClick={() => navigate("/signin")}
+              className="bg-green-700 text-white px-6 py-2 rounded-lg text-lg font-semibold
+                   transition shadow-2xl transform hover:scale-105 glow-effect slide-in"
+            >
+              Sign in
+            </button>
+          </div>
         </div>
       </header>
 
@@ -410,9 +417,8 @@ function Landing() {
                     className={`w-full h-56 bg-gradient-to-br ${product.color} rounded-xl mb-6 flex items-center justify-center relative overflow-hidden`}
                   >
                     <Icon
-                      className={`w-20 h-20 ${product.iconColor} transition-transform duration-300 ${
-                        hoveredCardIdx === idx ? "scale-125 rotate-12" : ""
-                      }`}
+                      className={`w-20 h-20 ${product.iconColor} transition-transform duration-300 ${hoveredCardIdx === idx ? "scale-125 rotate-12" : ""
+                        }`}
                     />
                   </div>
                   <h4 className="text-2xl font-bold mb-3 text-gray-900">
@@ -461,9 +467,8 @@ function Landing() {
                   {[...Array(5)].map((_, i) => (
                     <Star
                       key={i}
-                      className={`w-5 h-5 fill-yellow-400 text-yellow-400 transition-transform duration-300 ${
-                        hoveredCardIdx === idx + 10 ? "scale-125" : ""
-                      }`}
+                      className={`w-5 h-5 fill-yellow-400 text-yellow-400 transition-transform duration-300 ${hoveredCardIdx === idx + 10 ? "scale-125" : ""
+                        }`}
                       style={{ transitionDelay: `${i * 50}ms` }}
                     />
                   ))}
