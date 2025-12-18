@@ -1,15 +1,37 @@
-// backend/routes/profile.js
 import express from "express";
 import Profile from "../models/Profile.js";
 import cloudinary from "../config/cloudinary.js";
-import { upload } from "../middleware/upload.js";
+import multer from "multer";
+import { CloudinaryStorage } from "multer-storage-cloudinary";
 
 const router = express.Router();
 
-// GET /api/profile/:userId
+/* ===============================
+   CLOUDINARY + MULTER STORAGE
+================================ */
+const storage = new CloudinaryStorage({
+  cloudinary,
+  params: {
+    folder: "avatars",
+    allowed_formats: ["jpg", "jpeg", "png", "webp"],
+    transformation: [{ width: 400, height: 400, crop: "fill" }],
+    public_id: (req) => req.params.userId, // 🔥 SAME ID = overwrite
+    overwrite: true,
+    invalidate: true,
+  },
+});
+
+const upload = multer({ storage });
+
+/* ===============================
+   GET PROFILE
+   GET /api/profile/:userId
+================================ */
 router.get("/:userId", async (req, res) => {
   try {
-    const profile = await Profile.findOne({ userId: req.params.userId }).lean();
+    const profile = await Profile.findOne({
+      userId: req.params.userId,
+    }).lean();
 
     if (!profile) {
       return res.status(404).json({ error: "Profile not found" });
@@ -17,75 +39,65 @@ router.get("/:userId", async (req, res) => {
 
     res.json(profile);
   } catch (err) {
-    console.error("Error fetching profile:", err);
+    console.error("Fetch profile error:", err);
     res.status(500).json({ error: "Server error" });
   }
 });
 
-// PUT /api/profile/:userId
+/* ===============================
+   UPDATE PROFILE (TEXT DATA)
+   PUT /api/profile/:userId
+================================ */
 router.put("/:userId", async (req, res) => {
   try {
-    const updates = req.body;
-
     const updatedProfile = await Profile.findOneAndUpdate(
       { userId: req.params.userId },
-      updates,
-      { new: true, upsert: true, setDefaultsOnInsert: true }
+      req.body,
+      {
+        new: true,
+        upsert: true,
+        setDefaultsOnInsert: true,
+      }
     ).lean();
-
-    if (!updatedProfile) {
-      return res.status(404).json({ error: "Profile not found" });
-    }
 
     res.json(updatedProfile);
   } catch (err) {
-    console.error("Error updating profile:", err);
+    console.error("Update profile error:", err);
     res.status(500).json({ error: "Server error" });
   }
 });
 
-// POST /api/profile/:userId/avatar
+/* ===============================
+   UPLOAD / UPDATE AVATAR
+   POST /api/profile/:userId/avatar
+================================ */
 router.post(
   "/:userId/avatar",
   upload.single("avatar"),
   async (req, res) => {
     try {
-      console.log("Avatar route hit: userId =", req.params.userId);
-      console.log("File info:", req.file);
-
       if (!req.file) {
         return res.status(400).json({ error: "No file uploaded" });
       }
 
-      const publicId = `avatars/${req.params.userId}`;
+      // Cloudinary URL auto generated
+      const avatarUrl = req.file.path;
 
-      // 🔥 1) Purono image delete (jodi thake)
-      await cloudinary.uploader.destroy(publicId);
-
-      // 🔥 2) Notun image upload, same public_id diye
-      const result = await cloudinary.uploader.upload(req.file.path, {
-        folder: "avatars",
-        public_id: req.params.userId, // avatars/<userId>
-        overwrite: true,
-        invalidate: true,
-      });
-
-      console.log("Cloudinary URL:", result.secure_url);
-
-      // 3) DB te URL update
       const updatedProfile = await Profile.findOneAndUpdate(
         { userId: req.params.userId },
-        { avatar_url: result.secure_url },
-        { new: true, upsert: true, setDefaultsOnInsert: true }
+        { avatar_url: avatarUrl },
+        {
+          new: true,
+          upsert: true,
+          setDefaultsOnInsert: true,
+        }
       ).lean();
 
-      if (!updatedProfile) {
-        return res.status(404).json({ error: "Profile not found" });
-      }
-
-      res.json({ avatar_url: updatedProfile.avatar_url });
+      res.json({
+        avatar_url: updatedProfile.avatar_url,
+      });
     } catch (err) {
-      console.error("Error uploading avatar:", err);
+      console.error("Avatar upload error:", err);
       res.status(500).json({ error: "Avatar upload failed" });
     }
   }

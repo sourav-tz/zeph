@@ -7,7 +7,7 @@ import Profile from "../models/Profile.js";
 const router = express.Router();
 
 const SELLER_EMAIL = process.env.SELLER_EMAIL || "farmer@zeph.com";
-const SELLER_PASSWORD = process.env.SELLER_PASSWORD || "farmer123"; // fallback
+const SELLER_PASSWORD = process.env.SELLER_PASSWORD || "zephina"; // fallback
 
 const publicUser = (user) => ({
   _id: user._id,
