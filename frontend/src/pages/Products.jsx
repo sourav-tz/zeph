@@ -8,8 +8,10 @@ import {
   Trash2,
   User,
   X,
+  Package,        // NEW
+  CreditCard      // optional for icon
 } from "lucide-react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 
 export function Products({ userId }) {
   const [products, setProducts] = useState([]);
@@ -28,7 +30,13 @@ export function Products({ userId }) {
   // Already added popup
   const [alreadyAddedPopup, setAlreadyAddedPopup] = useState(false);
 
+  // Place‑order popup
+  const [showOrderPopup, setShowOrderPopup] = useState(false);
+  const [orderMode, setOrderMode] = useState("cart"); // "cart" | "buy-now"
+  const [orderLoading, setOrderLoading] = useState(false);
+
   const API_URL = import.meta.env.VITE_API_URL;
+  const navigate = useNavigate();
 
   /* ================= LOGO ANIMATION ================= */
   const animations = `
@@ -97,6 +105,8 @@ export function Products({ userId }) {
     0
   );
 
+  const avatarSrc = profile?.avatar_url || null;
+
   /* ================= CART ACTIONS ================= */
   const confirmAddToCart = async () => {
     await fetch(`${API_URL}/api/cart/add`, {
@@ -130,6 +140,92 @@ export function Products({ userId }) {
     fetchCart();
   };
 
+  /* ================= ORDER HELPERS ================= */
+  const openCartOrderPopup = () => {
+    if (!profile?.address) {
+      alert("Please add address in profile first.");
+      return;
+    }
+    if (!cart.length) return;
+    setOrderMode("cart");
+    setShowOrderPopup(true);
+  };
+
+  const openBuyNowOrderPopup = (product) => {
+    if (!profile?.address) {
+      alert("Please add address in profile first.");
+      return;
+    }
+    setSelectedProduct(product);
+    setQty(1);
+    setOrderMode("buy-now");
+    setShowOrderPopup(true);
+  };
+
+  const createOrderPayload = () => {
+    const address = profile?.address; // backend must store address in profile
+    if (orderMode === "cart") {
+      return {
+        userId,
+        items: cart.map((c) => ({
+          productId:
+            typeof c.productId === "string"
+              ? c.productId
+              : c.productId?._id,
+          quantity: c.quantity,
+          price: c.productId?.price || 0,
+        })),
+        total: totalPrice,
+        address,
+      };
+    }
+    // single product buy now
+    return {
+      userId,
+      items: [
+        {
+          productId: selectedProduct._id,
+          quantity: qty,
+          price: selectedProduct.price,
+        },
+      ],
+      total: selectedProduct.price * qty,
+      address,
+    };
+  };
+
+  const handlePlaceOrder = async (paymentMethod) => {
+    try {
+      setOrderLoading(true);
+      const payload = createOrderPayload();
+      payload.paymentMethod = paymentMethod; // "COD" or "UPI"
+
+      const res = await fetch(`${API_URL}/api/orders`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+
+      if (!res.ok) {
+        alert("Failed to place order");
+        return;
+      }
+
+      // backend should clear cart when orderMode === "cart"
+      if (orderMode === "cart") {
+        await fetchCart();
+      }
+
+      setShowOrderPopup(false);
+      setShowCartDrawer(false);
+      alert("Order placed successfully!");
+      // optional: navigate to my-orders
+      // navigate("/my-orders");
+    } finally {
+      setOrderLoading(false);
+    }
+  };
+
   /* ================= FILTER ================= */
   const filteredProducts = products.filter((p) => {
     const s = searchTerm.toLowerCase();
@@ -140,8 +236,6 @@ export function Products({ userId }) {
         p.category?.toLowerCase() === selectedCategory.toLowerCase())
     );
   });
-
-  const avatarSrc = profile?.avatar_url || null;
 
   return (
     <div className="min-h-screen bg-gray-50 relative">
@@ -194,6 +288,57 @@ export function Products({ userId }) {
                 Add to Cart
               </button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* ORDER PAYMENT POPUP */}
+      {showOrderPopup && (
+        <div
+          className="fixed inset-0 bg-black/40 z-[160] flex items-center justify-center"
+          onClick={() => setShowOrderPopup(false)}
+        >
+          <div
+            className="bg-white rounded-2xl p-6 w-full max-w-sm"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h3 className="text-lg font-semibold mb-4">
+              Select Payment Method
+            </h3>
+
+            {profile?.address && (
+              <div className="mb-4 text-sm text-gray-700 bg-gray-100 rounded-xl p-3">
+                <div className="font-semibold mb-1">Deliver to:</div>
+                <div>{profile.address}</div>
+              </div>
+            )}
+
+            <div className="space-y-3 mb-4">
+              <button
+                disabled={orderLoading}
+                onClick={() => handlePlaceOrder("COD")}
+                className="w-full flex items-center justify-between px-4 py-3 rounded-xl border hover:bg-gray-50"
+              >
+                <span>Cash on Delivery</span>
+                <Package className="w-5 h-5 text-green-700" />
+              </button>
+
+              <button
+                disabled={orderLoading}
+                onClick={() => handlePlaceOrder("UPI")}
+                className="w-full flex items-center justify-between px-4 py-3 rounded-xl border hover:bg-gray-50"
+              >
+                <span>UPI Payment</span>
+                <CreditCard className="w-5 h-5 text-green-700" />
+              </button>
+            </div>
+
+            <button
+              onClick={() => setShowOrderPopup(false)}
+              className="w-full py-2 rounded-xl border"
+            >
+              Cancel
+            </button>
           </div>
         </div>
       )}
@@ -271,7 +416,10 @@ export function Products({ userId }) {
               <p className="font-bold text-lg mb-3">
                 Total: ₹{totalPrice.toFixed(2)}
               </p>
-              <button className="w-full bg-green-700 text-white py-2 rounded-xl">
+              <button
+                onClick={openCartOrderPopup}
+                className="w-full bg-green-700 text-white py-2 rounded-xl"
+              >
                 Place Order
               </button>
             </div>
@@ -284,7 +432,7 @@ export function Products({ userId }) {
         <div className="h-full flex items-center justify-between">
           <div className="flex items-center gap-3 select-none">
             <img src="/logo.png" className="w-10 h-10 float-rotate" />
-            <h1 className="text-4xl font-bold text-white">ZEPH</h1>
+            <h1 className="text-4xl font-bold text-white">乙乇ｱん</h1>
           </div>
 
           <div className="flex items-center gap-4">
@@ -298,6 +446,14 @@ export function Products({ userId }) {
                 <User className="text-green-700" />
               )}
             </Link>
+
+            {/* MY ORDERS BUTTON */}
+            <button
+              onClick={() => navigate("/my-orders")}
+              className="w-11 h-11 rounded-full bg-white text-green-700 flex items-center justify-center shadow-md"
+            >
+              <Package />
+            </button>
 
             <button
               onClick={() => setShowCartDrawer(true)}
@@ -318,11 +474,9 @@ export function Products({ userId }) {
 
       {/* PAGE CONTENT */}
       <div className="pt-24 px-6">
-
-        {/* BEAUTIFUL SEARCH BAR */}
+        {/* SEARCH BAR */}
         <div className="bg-green-700 rounded-2xl p-6 mb-8">
           <div className="flex flex-col md:flex-row gap-4 items-center justify-between">
-
             <div className="flex items-center gap-3 bg-green-600/60
                             px-5 py-3 rounded-full w-full md:max-w-md
                             focus-within:ring-2 focus-within:ring-green-300">
@@ -350,7 +504,6 @@ export function Products({ userId }) {
                 <option className="text-black">Farm Products</option>
               </select>
             </div>
-
           </div>
         </div>
 
@@ -405,7 +558,10 @@ export function Products({ userId }) {
                         Add to Cart
                       </button>
 
-                      <button className="py-2 rounded-xl border border-green-700 text-green-700">
+                      <button
+                        onClick={() => openBuyNowOrderPopup(product)}
+                        className="py-2 rounded-xl border border-green-700 text-green-700"
+                      >
                         Buy Now
                       </button>
                     </div>

@@ -5,6 +5,8 @@ import { Profile } from "./pages/Profile";
 import { Auth } from "./pages/Auth";
 import Seller from "./pages/Seller";
 import { SellerProfile } from "./pages/SellerProfile";
+import MyOrders from "./pages/MyOrders";         // ✅ buyer orders page
+import SellerOrders from "./pages/SellerOrders"; // ✅ seller orders page
 import { useState } from "react";
 
 function App() {
@@ -14,7 +16,7 @@ function App() {
   );
 
   const handleLogin = (user) => {
-    // user = {_id, email, role}
+    // user = { _id, email, role }
     setUserId(user._id);
     setUserRole(user.role || "buyer");
 
@@ -22,9 +24,9 @@ function App() {
     localStorage.setItem("userRole", user.role || "buyer");
 
     if (user.role === "seller") {
-      window.location.href = "/seller";      // farmer dashboard
+      window.location.href = "/seller";   // farmer dashboard
     } else {
-      window.location.href = "/products";    // normal buyer view
+      window.location.href = "/products"; // normal buyer view
     }
   };
 
@@ -50,7 +52,10 @@ function App() {
         <Route path="/" element={<Landing />} />
 
         {/* Sign in / Sign up */}
-        <Route path="/signin" element={<Auth onAuthSuccess={handleLogin} />} />
+        <Route
+          path="/signin"
+          element={<Auth onAuthSuccess={handleLogin} />}
+        />
 
         {/* Buyer products */}
         <Route
@@ -79,9 +84,7 @@ function App() {
           path="/profile"
           element={
             <ProtectedRoute
-              element={
-                <Profile userId={userId} onLogout={handleLogout} />
-              }
+              element={<Profile userId={userId} onLogout={handleLogout} />}
             />
           }
         />
@@ -96,6 +99,30 @@ function App() {
                   <SellerProfile userId={userId} onLogout={handleLogout} />
                 ) : (
                   <Profile userId={userId} onLogout={handleLogout} />
+                )
+              }
+            />
+          }
+        />
+
+        {/* ✅ Buyer - My Orders */}
+        <Route
+          path="/my-orders"
+          element={
+            <ProtectedRoute element={<MyOrders userId={userId} />} />
+          }
+        />
+
+        {/* ✅ Seller - Orders for their products */}
+        <Route
+          path="/seller-orders"
+          element={
+            <ProtectedRoute
+              element={
+                userRole === "seller" ? (
+                  <SellerOrders userId={userId} />
+                ) : (
+                  <Products userId={userId} />
                 )
               }
             />

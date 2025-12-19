@@ -43,7 +43,7 @@ export function Auth({ onAuthSuccess }) {
       <div className="bg-white rounded-2xl shadow-2xl p-10 w-full max-w-md animate-[slideInUp_0.6s_ease-out]">
 
         <h1 className="text-3xl font-bold text-gray-800 text-center mb-8">
-          {isSignUp ? "Create Account" : "Welcome to ZEPH"}
+          {isSignUp ? "Create Account" : "Welcome to Zeph"}
         </h1>
 
         <form onSubmit={handleEmailAuth} className="space-y-5">

@@ -9,7 +9,7 @@ import {
   Trash2,
   X,
 } from "lucide-react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom"; // UPDATED
 
 function Seller({ userId }) {
   const [products, setProducts] = useState([]);
@@ -35,6 +35,7 @@ function Seller({ userId }) {
   });
 
   const API_URL = import.meta.env.VITE_API_URL;
+  const navigate = useNavigate(); // NEW
 
   /* ================= ANIMATION ================= */
   const animations = `
@@ -146,7 +147,6 @@ function Seller({ userId }) {
       {/* ================= HEADER ================= */}
       <header className="fixed top-0 w-full h-20 bg-green-700 z-50 shadow-xl">
         <div className="h-full flex items-center justify-between px-4 sm:px-6 text-white">
-
           {/* LOGO */}
           <div className="flex items-center gap-3 select-none">
             <img
@@ -155,12 +155,20 @@ function Seller({ userId }) {
               draggable={false}
             />
             <h1 className="text-3xl sm:text-4xl font-bold text-white">
-              ZEPH
+              乙乇ｱん
             </h1>
           </div>
 
           {/* RIGHT */}
           <div className="flex items-center gap-3 sm:gap-5">
+            {/* NEW: view all orders */}
+            <button
+              onClick={() => navigate("/seller-orders")}
+              className="px-3 sm:px-4 py-2 rounded-full bg-white text-green-700 font-semibold shadow-md"
+            >
+              Orders
+            </button>
+
             <button
               onClick={() => setShowUploadModal(true)}
               className="px-4 sm:px-5 py-2 rounded-full bg-white text-green-700 font-semibold shadow-md"
@@ -184,7 +192,6 @@ function Seller({ userId }) {
 
       {/* ================= CONTENT ================= */}
       <div className="pt-28 px-4 sm:px-6">
-
         {/* SEARCH BAR */}
         <div className="bg-green-700 rounded-2xl p-6 mb-10 flex flex-col md:flex-row gap-4 justify-between text-white">
           <h2 className="text-xl sm:text-2xl font-bold">

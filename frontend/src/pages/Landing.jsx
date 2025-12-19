@@ -261,7 +261,7 @@ function Landing() {
             style={{ zIndex: 40 }}
           >
             <img src="/logo.png" className="w-10 h-10 float-rotate" />
-            <h1 className="text-4xl font-bold text-white shimmer-text">Zeph</h1>
+            <h1 className="text-4xl font-bold text-white shimmer-text">乙乇ｱん</h1>
           </div>
 
           {/* optional centered content (keeps header height consistent) */}
