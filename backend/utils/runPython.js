@@ -3,33 +3,39 @@ import path from "path";
 
 export function runPrediction(data) {
   return new Promise((resolve, reject) => {
-    const scriptPath = path.join(process.cwd(), "ml", "predict.py");
+    const scriptPath = path.join(
+      process.cwd(),
+      "ml",
+      "predict.py"
+    );
 
-    const py = spawn("python", [
+    const py = spawn("python3", [
       scriptPath,
       JSON.stringify(data),
     ]);
 
     let output = "";
-    let error = "";
+    let errorOutput = "";
 
     py.stdout.on("data", (data) => {
       output += data.toString();
     });
 
     py.stderr.on("data", (err) => {
-      error += err.toString();
+      errorOutput += err.toString();
     });
 
-    py.on("close", () => {
-      if (error) {
-        console.error("Python error:", error);
-        return reject(error);
+    py.on("close", (code) => {
+      if (code !== 0) {
+        console.error("Python stderr:", errorOutput);
+        reject(errorOutput);
+        return;
       }
+
       try {
         resolve(JSON.parse(output));
-      } catch {
-        reject("Invalid Python output");
+      } catch (e) {
+        reject("Invalid Python output: " + output);
       }
     });
   });
