@@ -4,8 +4,8 @@
   "description": "",
   "main": "server.js",
   "scripts": {
-    "dev": "nodemon server.js"
-  },
+  "start": "python ml/train.py && node server.js"
+},
   "keywords": [],
   "author": "",
   "license": "ISC",

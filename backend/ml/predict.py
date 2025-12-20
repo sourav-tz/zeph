@@ -6,12 +6,14 @@ from datetime import datetime
 import os
 
 # 🔹 absolute path (Render + local safe)
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-MODEL_PATH = os.path.join(BASE_DIR, "model.pkl")
+# BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+# MODEL_PATH = os.path.join(BASE_DIR, "model.pkl")
 
 # 🔹 load model
-with open(MODEL_PATH, "rb") as f:
+with open("ml/model.pkl", "rb") as f:
     model, le = pickle.load(f)
+# with open(MODEL_PATH, "rb") as f:
+#     model, le = pickle.load(f)
 
 # 🔹 input from Node
 data = json.loads(sys.argv[1])
