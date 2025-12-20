@@ -155,7 +155,7 @@ function Seller({ userId }) {
               draggable={false}
             />
             <h1 className="text-3xl sm:text-4xl font-bold text-white">
-              乙乇ｱん
+              Zeph
             </h1>
           </div>
 

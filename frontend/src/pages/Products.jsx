@@ -432,7 +432,7 @@ export function Products({ userId }) {
         <div className="h-full flex items-center justify-between">
           <div className="flex items-center gap-3 select-none">
             <img src="/logo.png" className="w-10 h-10 float-rotate" />
-            <h1 className="text-4xl font-bold text-white">乙乇ｱん</h1>
+            <h1 className="text-4xl font-bold text-white">Zeph</h1>
           </div>
 
           <div className="flex items-center gap-4">

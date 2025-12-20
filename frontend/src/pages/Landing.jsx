@@ -27,8 +27,28 @@ function Landing() {
   const [seasonalItem, setSeasonalItem] = useState("");
   const [seasonalMonth, setSeasonalMonth] = useState("");
   const [seasonalMessage, setSeasonalMessage] = useState(
-    "ML-powered seasonal price prediction coming soon."
+    "- - -"
   );
+
+  const currentYear = new Date().getFullYear();
+
+const [predictionYear, setPredictionYear] = useState(currentYear + 1);
+
+  const monthMap = {
+  January: 1,
+  February: 2,
+  March: 3,
+  April: 4,
+  May: 5,
+  June: 6,
+  July: 7,
+  August: 8,
+  September: 9,
+  October: 10,
+  November: 11,
+  December: 12,
+};
+
 
   // chat bot drawer
   const [showChat, setShowChat] = useState(false);
@@ -58,16 +78,57 @@ function Landing() {
     }
   };
 
-  const handleSeasonalSubmit = (e) => {
-    e.preventDefault();
-    if (!seasonalItem || !seasonalMonth) {
-      setSeasonalMessage("Please select both item and month.");
-      return;
+const handleSeasonalSubmit = async (e) => {
+  e.preventDefault();
+
+  if (!seasonalItem || !seasonalMonth || !predictionYear) {
+    setSeasonalMessage("Please select product, month and year.");
+    return;
+  }
+
+  const now = new Date();
+  const currentYear = now.getFullYear();
+  const currentMonth = now.getMonth() + 1; // 1–12
+
+  const selectedMonthNumber = monthMap[seasonalMonth];
+  const selectedYearNumber = Number(predictionYear); // ✅ FIX
+
+  // ❌ block ONLY past months of current year
+  if (
+    selectedYearNumber === currentYear &&
+    selectedMonthNumber < currentMonth   // ✅ FIX (< not <=)
+  ) {
+    setSeasonalMessage("Please select current or future month.");
+    return;
+  }
+
+  try {
+    setSeasonalMessage("Predicting price...");
+
+    const res = await fetch(`${API_URL}/api/predict`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        item: seasonalItem,
+        month: selectedMonthNumber,
+        year: selectedYearNumber,
+      }),
+    });
+
+    if (!res.ok) {
+      throw new Error("Prediction API failed");
     }
+
+    const data = await res.json();
+
     setSeasonalMessage(
-      `Dummy prediction: ${seasonalMonth} e ${seasonalItem} (ML coming soon 🤖)`
+      `₹${data.price}`
     );
-  };
+  } catch (err) {
+    console.error(err);
+    setSeasonalMessage("Prediction failed. Try again.");
+  }
+};
 
   const handleChatSubmit = async (e) => {
     e.preventDefault();
@@ -261,7 +322,7 @@ function Landing() {
             style={{ zIndex: 40 }}
           >
             <img src="/logo.png" className="w-10 h-10 float-rotate" />
-            <h1 className="text-4xl font-bold text-white shimmer-text">乙乇ｱん</h1>
+            <h1 className="text-4xl font-bold text-white shimmer-text">Zeph</h1>
           </div>
 
           {/* optional centered content (keeps header height consistent) */}
@@ -315,65 +376,164 @@ function Landing() {
       <section id="products" className="py-24 px-6 relative">
         <div className="max-w-6xl mx-auto">
           {/* seasonal prediction card */}
-          <div className="mb-16 max-w-3xl mx-auto bg-gradient-to-r from-green-50 to-emerald-50 border border-green-100 rounded-2xl p-6 shadow-sm">
-            <h3 className="text-2xl font-bold mb-2 text-gray-900">
-              Seasonal Price Prediction
-            </h3>
-            <p className="text-sm text-gray-600 mb-4">
-              This section is a dummy preview.
-            </p>
-            <form
-              onSubmit={handleSeasonalSubmit}
-              className="flex flex-col md:flex-row gap-3 mb-3"
-            >
-              <select
-                value={seasonalItem}
-                onChange={(e) => setSeasonalItem(e.target.value)}
-                className="flex-1 px-3 py-2 rounded-lg border border-gray-300 text-sm focus:outline-none focus:ring-2 focus:ring-green-300"
-              >
-                <option value="">Select item</option>
-                <option value="Tomato">Tomato</option>
-                <option value="Potato">Potato</option>
-                <option value="Carrot">Carrot</option>
-                <option value="Spinach">Spinach</option>
-              </select>
+        {/* 🌾 SEASONAL PRICE PREDICTION */}
+<div className="mb-12 max-w-2xl mx-auto">
+  <div
+    className="bg-green-50/60
+               border border-green-200
+               rounded-2xl
+               p-4 md:p-5"
+  >
+    {/* header */}
+    <div className="mb-3">
+      <h3 className="text-lg font-semibold text-gray-900">
+        Vegetables Price Prediction
+      </h3>
+      <p className="text-[11px] text-gray-600">
+        Based On Historical Seasonal Trends
+      </p>
+    </div>
 
-              <select
-                value={seasonalMonth}
-                onChange={(e) => setSeasonalMonth(e.target.value)}
-                className="flex-1 px-3 py-2 rounded-lg border border-gray-300 text-sm focus:outline-none focus:ring-2 focus:ring-green-300"
-              >
-                <option value="">Select month</option>
-                {[
-                  "January",
-                  "February",
-                  "March",
-                  "April",
-                  "May",
-                  "June",
-                  "July",
-                  "August",
-                  "September",
-                  "October",
-                  "November",
-                  "December",
-                ].map((m) => (
-                  <option key={m} value={m}>
-                    {m}
-                  </option>
-                ))}
-              </select>
+    {/* form */}
+    <form
+      onSubmit={handleSeasonalSubmit}
+      className="grid grid-cols-1 md:grid-cols-4 gap-3"
+    >
+      {/* PRODUCT */}
+      <div>
+  <label className="text-[11px] font-medium text-gray-600 block mb-1">
+    Product
+  </label>
 
-              <button
-                type="submit"
-                className="px-4 py-2 rounded-lg bg-green-600 text-white text-sm font-semibold hover:bg-green-700 transition"
-              >
-                Predict Price
-              </button>
-            </form>
-            <p className="text-xs text-gray-700">{seasonalMessage}</p>
-          </div>
+  <select
+    value={seasonalItem}
+    onChange={(e) => setSeasonalItem(e.target.value)}
+    className="w-full px-3 py-2 rounded-lg
+               border border-gray-300 bg-white
+               text-sm focus:ring-1 focus:ring-green-500"
+  >
+    <option value="">Select</option>
 
+    {[
+      "Wheat",
+      "Rice",
+      "Jowar",
+      "Gram",
+      "Arhar",
+      "Rajma",
+      "Potato",
+      "Onion",
+      "Tomato",
+      "Milk",
+      "Moong",
+      "Peas",
+      "Soyabean",
+      "Cabbage",
+      "Black Pepper",
+      "Turmeric",
+      "Carrot",
+      "Beans",
+      "Cucumber",
+      "Banana",
+      "Mustard oil",
+      "Sugar",
+      "Maida",
+      "Butter",
+    ].map((item) => (
+      <option key={item} value={item}>
+        {item}
+      </option>
+    ))}
+  </select>
+</div>
+
+      {/* MONTH */}
+      <div>
+        <label className="text-[11px] font-medium text-gray-600 block mb-1">
+          Month
+        </label>
+        <select
+          value={seasonalMonth}
+          onChange={(e) => setSeasonalMonth(e.target.value)}
+          className="w-full px-3 py-2 rounded-lg
+                     border border-gray-300 bg-white
+                     text-sm focus:ring-1 focus:ring-green-500"
+        >
+          <option value="">Select</option>
+          {[
+            "January","February","March","April","May","June",
+            "July","August","September","October","November","December"
+          ]
+            .filter((_, idx) => {
+              const now = new Date();
+              const selectedYear =
+                predictionYear;
+              // block past months for current year
+              return selectedYear > now.getFullYear()
+                || idx >= now.getMonth();
+            })
+            .map((m) => (
+              <option key={m} value={m}>{m}</option>
+            ))}
+        </select>
+      </div>
+
+      {/* YEAR */}
+      <div>
+        <label className="text-[11px] font-medium text-gray-600 block mb-1">
+          Year
+        </label>
+        <select
+          value={predictionYear}
+          onChange={(e) => setPredictionYear(Number(e.target.value))}
+          className="w-full px-3 py-2 rounded-lg
+                     border border-gray-300 bg-white
+                     text-sm focus:ring-1 focus:ring-green-500"
+        >
+          <option value={new Date().getFullYear()}>
+            {new Date().getFullYear()}
+          </option>
+          <option value={new Date().getFullYear() + 1}>
+            {new Date().getFullYear() + 1}
+          </option>
+        </select>
+      </div>
+
+      {/* BUTTON */}
+      <div className="flex items-end">
+        <button
+          type="submit"
+          className="w-full px-4 py-2 rounded-lg
+                     bg-green-600 text-white
+                     text-sm font-medium
+                     hover:bg-green-700 transition"
+        >
+          Predict
+        </button>
+      </div>
+    </form>
+
+    {/* RESULT */}
+    {/* RESULT */}
+<div className="mt-3 flex justify-center">
+  <div
+    className="bg-white
+               border border-green-300
+               rounded-lg
+               px-4 py-2
+               flex items-center gap-3"
+  >
+    <p className="text-[10px] uppercase tracking-wide text-gray-500">
+      Predicted Price : 
+    </p>
+
+    <p className="text-lg font-semibold text-green-700">
+      {seasonalMessage}
+    </p>
+  </div>
+</div>
+  </div>
+</div>
           <h3 className="text-4xl font-bold text-center mb-20 slide-in">
             Our Products
           </h3>
