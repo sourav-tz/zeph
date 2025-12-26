@@ -13,7 +13,7 @@ export const sendOTPEmail = async (to, otp) => {
   await transporter.sendMail({
     from: `"Zeph Support" <${process.env.EMAIL_USER}>`,
     to,
-    subject: "🔐 Zeph OTP Verification",
+    subject: "Zeph OTP Verification",
     html: otpEmailTemplate(otp), // ✅ HTML EMAIL
   });
 };
