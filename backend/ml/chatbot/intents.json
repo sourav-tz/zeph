@@ -1,0 +1,188 @@
+{
+  "intents": [
+    {
+      "tag": "greeting",
+      "patterns": [
+        "hi",
+        "hello",
+        "hey",
+        "good morning",
+        "good evening",
+        "namaste",
+        "Konnichiwa"
+      ],
+      "responses": [
+        "Hello 👋 Welcome to Zeph!",
+        "Hi 😊 How can I help you today?",
+        "Hey! Fresh farm products are waiting for you 🌱"
+      ]
+    },
+
+    {
+      "tag": "about_shop",
+      "patterns": [
+        "what is zeph",
+        "zeph",
+        "tell me about zeph",
+        "what do you sell",
+        "what is this shop"
+      ],
+      "responses": [
+        "Zeph is an online farmer shop selling fresh vegetables, fruits, grains, and farm products 🌾",
+        "Zeph connects local farmers directly to customers for fresh and affordable products.",
+        "At Zeph, you can buy vegetables, fruits, grains, dairy, and seasonal farm items."
+      ]
+    },
+
+    {
+      "tag": "products",
+      "patterns": [
+        "what products are available",
+        "what can I buy",
+        "available items",
+        "vegetables list",
+        "fruits available",
+        "farm products"
+      ],
+      "responses": [
+        "We sell vegetables 🥕🥔, fruits 🍎🍌, grains 🌾, pulses, dairy 🥛, and seasonal farm products.",
+        "You can buy fresh vegetables, fruits, grains, and other farm products at Zeph."
+      ]
+    },
+
+    {
+      "tag": "vegetables",
+      "patterns": [
+        "do you sell vegetables",
+        "vegetables price",
+        "fresh vegetables",
+        "potato price",
+        "tomato price",
+        "onion price"
+      ],
+      "responses": [
+        "Yes 😊 We sell fresh vegetables like potato, tomato, onion, carrot, cabbage, and more.",
+        "Vegetable prices vary by season. You can check the Seasonal Price Prediction section 📈"
+      ]
+    },
+
+    {
+      "tag": "fruits",
+      "patterns": [
+        "do you sell fruits",
+        "fruits available",
+        "banana price",
+        "apple price",
+        "fresh fruits"
+      ],
+      "responses": [
+        "Yes 🍎 We sell seasonal fruits like banana, apple, mango, and more.",
+        "Fruit availability depends on season. Check products page for latest stock."
+      ]
+    },
+
+    {
+      "tag": "price_prediction",
+      "patterns": [
+        "predict price",
+        "future price",
+        "seasonal price",
+        "next month price",
+        "price prediction"
+      ],
+      "responses": [
+        "You can predict future prices using our Seasonal Price Prediction feature 📊",
+        "Select product and month to see AI-based price prediction."
+      ]
+    },
+
+    {
+      "tag": "order",
+      "patterns": [
+        "how to order",
+        "place an order",
+        "buy product",
+        "order vegetables",
+        "how can I purchase"
+      ],
+      "responses": [
+        "To place an order, browse products, add items to cart, and checkout 🛒",
+        "Simply select products and place order from the products page."
+      ]
+    },
+
+    {
+      "tag": "delivery",
+      "patterns": [
+        "delivery time",
+        "when will my order arrive",
+        "delivery charges",
+        "home delivery",
+        "shipping"
+      ],
+      "responses": [
+        "We offer fast home delivery 🚚 usually within 1–3 days.",
+        "Delivery charges depend on your location and order amount."
+      ]
+    },
+
+    {
+      "tag": "payment",
+      "patterns": [
+        "payment options",
+        "how can I pay",
+        "cash on delivery",
+        "online payment",
+        "upi payment"
+      ],
+      "responses": [
+        "We support Cash on Delivery, UPI, and online payments 💳",
+        "You can choose your preferred payment method during checkout."
+      ]
+    },
+
+    {
+      "tag": "thanks",
+      "patterns": [
+        "thanks",
+        "thank you",
+        "dhonnobad",
+        "thanks a lot"
+      ],
+      "responses": [
+        "You're welcome 😊",
+        "Happy to help!",
+        "Thanks for choosing Zeph 🌱"
+      ]
+    },
+
+    {
+      "tag": "goodbye",
+      "patterns": [
+        "bye",
+        "goodbye",
+        "see you",
+        "exit"
+      ],
+      "responses": [
+        "Goodbye 👋 Have a fresh day!",
+        "See you soon at Zeph 🌾"
+      ]
+    },
+
+    {
+      "tag": "fallback",
+      "patterns": [
+        "random text",
+        "???",
+        "I don't understand",
+        "unknown"
+      ],
+      "responses": [
+        "Sorry 😅 I can only help with farm products, orders, and prices.",
+        "Please ask about vegetables, fruits, orders, or delivery.",
+        "I'm still learning 🌱 Can you rephrase your question?"
+      ]
+    }
+  ]
+}

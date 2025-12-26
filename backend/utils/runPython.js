@@ -6,6 +6,7 @@ export function runPrediction(data) {
     const scriptPath = path.join(
       process.cwd(),
       "ml",
+      "seasonal",
       "predict.py"
     );
 

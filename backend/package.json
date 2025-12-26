@@ -4,7 +4,7 @@
   "description": "",
   "main": "server.js",
   "scripts": {
-    "start": "pip install --break-system-packages -r requirements.txt && python ml/train.py && node server.js"
+    "start": "node server.js"
   },
   "keywords": [],
   "author": "",
@@ -17,9 +17,11 @@
     "cors": "^2.8.5",
     "dotenv": "^17.2.3",
     "express": "^5.1.0",
+    "jsonwebtoken": "^9.0.3",
     "mongoose": "^9.0.0",
     "multer": "^2.0.2",
     "multer-storage-cloudinary": "^4.0.0",
+    "nodemailer": "^7.0.12",
     "openai": "^4.104.0",
     "streamifier": "^0.1.1"
   },

@@ -9,13 +9,16 @@ router.post("/", async (req, res) => {
 
     const { item, month } = req.body;
 
+    // ✅ basic validation
     if (!item || !month) {
       return res.status(400).json({ error: "Missing item or month" });
     }
 
-    const year = new Date().getFullYear();
-
-    const result = await runPrediction({ item, month, year });
+    // ❌ year আর পাঠানো লাগবে না
+    const result = await runPrediction({
+      item,
+      month: Number(month),
+    });
 
     console.log("PREDICT RESULT:", result); // 🔍 DEBUG
 
