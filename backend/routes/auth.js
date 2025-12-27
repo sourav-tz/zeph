@@ -1,20 +1,26 @@
 import express from "express";
 import * as bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
+import passport from "passport";
 import User from "../models/User.js";
 import Profile from "../models/Profile.js";
 import { sendOTPEmail } from "../utils/sendEmail.js";
 
 const router = express.Router();
 
-const SELLER_EMAIL = process.env.SELLER_EMAIL || "farmer@zeph.com";
-const SELLER_PASSWORD = process.env.SELLER_PASSWORD || "zephina";
-
+/* ================= ENV ================= */
+const SELLER_EMAIL = process.env.SELLER_EMAIL || "zphspprt@gmail.com";
+const SELLER_PASSWORD = process.env.SELLER_PASSWORD || "zzephSupport@27";
 const JWT_SECRET = process.env.JWT_SECRET || "supersecretkey";
 const JWT_EXPIRE = "7d";
 
-/* ---------------- HELPERS ---------------- */
+// 🔥 VERY IMPORTANT (prevents undefined redirect)
+const FRONTEND_URL =
+  process.env.FRONTEND_URL || "http://localhost:5173";
+
 console.log("🔥 AUTH ROUTES FILE LOADED");
+
+/* ================= HELPERS ================= */
 
 const publicUser = (user) => ({
   _id: user._id,
@@ -28,23 +34,22 @@ const isStrongPassword = (password) => {
   return regex.test(password);
 };
 
-/* ---------------- SIGNUP ---------------- */
+/* ================= SIGNUP ================= */
 
 router.post("/signup", async (req, res) => {
   try {
     const { email, password } = req.body;
 
     if (email === SELLER_EMAIL) {
-      return res.status(400).json({
-        error:
-          "This email is reserved for the farmer account. Please sign in instead.",
-      });
+      return res
+        .status(400)
+        .json({ error: "This email is reserved for seller account." });
     }
 
     if (!isStrongPassword(password)) {
       return res.status(400).json({
         error:
-          "Password must be at least 8 characters and include uppercase, lowercase, number, and special character.",
+          "Password must include uppercase, lowercase, number & special character",
       });
     }
 
@@ -66,11 +71,11 @@ router.post("/signup", async (req, res) => {
     return res.json({ success: true });
   } catch (err) {
     console.error("Signup error:", err);
-    return res.status(500).json({ error: "Server error in signup" });
+    return res.status(500).json({ error: "Signup failed" });
   }
 });
 
-/* ---------------- SEND OTP (PASSWORD CHECK FIRST) ---------------- */
+/* ================= SEND OTP ================= */
 
 router.post("/send-otp", async (req, res) => {
   console.log("🔥 SEND OTP ROUTE HIT");
@@ -83,13 +88,12 @@ router.post("/send-otp", async (req, res) => {
       return res.status(400).json({ error: "User not found" });
     }
 
-    // 🔐 PASSWORD CHECK FIRST
-    const passwordMatch = await bcrypt.compare(password, user.password);
-    if (!passwordMatch) {
+    // 🔐 Password check FIRST
+    const match = await bcrypt.compare(password, user.password);
+    if (!match) {
       return res.status(400).json({ error: "Wrong password" });
     }
 
-    // ✅ PASSWORD OK → SEND OTP
     const otp = Math.floor(100000 + Math.random() * 900000).toString();
 
     user.otp = otp;
@@ -108,18 +112,15 @@ router.post("/send-otp", async (req, res) => {
   }
 });
 
-/* ---------------- VERIFY OTP + LOGIN ---------------- */
+/* ================= VERIFY OTP + LOGIN ================= */
 
 router.post("/verify-otp-login", async (req, res) => {
   try {
     const { email, password, otp } = req.body;
 
     const user = await User.findOne({ email });
-    if (!user) {
-      return res.status(400).json({ error: "User not found" });
-    }
+    if (!user) return res.status(400).json({ error: "User not found" });
 
-    // 🔢 OTP CHECK FIRST
     if (!user.otp || user.otp !== otp) {
       return res.status(400).json({ error: "Invalid OTP" });
     }
@@ -128,18 +129,15 @@ router.post("/verify-otp-login", async (req, res) => {
       return res.status(400).json({ error: "OTP expired" });
     }
 
-    // 🔐 PASSWORD CHECK AFTER OTP
-    const passwordMatch = await bcrypt.compare(password, user.password);
-    if (!passwordMatch) {
+    const match = await bcrypt.compare(password, user.password);
+    if (!match) {
       return res.status(400).json({ error: "Wrong password" });
     }
 
-    // ✅ CLEAR OTP
     user.otp = null;
     user.otpExpiry = null;
     await user.save();
 
-    // 🔐 ISSUE JWT
     const token = jwt.sign(
       { userId: user._id, role: user.role },
       JWT_SECRET,
@@ -151,26 +149,55 @@ router.post("/verify-otp-login", async (req, res) => {
       user: publicUser(user),
     });
   } catch (err) {
-    console.error("OTP Login error:", err);
+    console.error("OTP login error:", err);
     return res.status(500).json({ error: "Login failed" });
   }
 });
 
-/* ---------------- CHANGE PASSWORD ---------------- */
+/* ================= GOOGLE LOGIN ================= */
+
+/**
+ * STEP 1: Redirect to Google
+ */
+router.get(
+  "/google",
+  passport.authenticate("google", {
+    scope: ["email", "profile"],
+    prompt: "select_account",
+    session: false,
+  })
+);
+
+/**
+ * STEP 2: Google callback
+ */
+router.get(
+  "/google/callback",
+  passport.authenticate("google", {
+    session: false,
+    failureRedirect: `${FRONTEND_URL}/login?error=google`,
+  }),
+  (req, res) => {
+    const user = req.user;
+
+    const token = jwt.sign(
+      { userId: user._id, role: user.role },
+      JWT_SECRET,
+      { expiresIn: JWT_EXPIRE }
+    );
+
+    res.redirect(`${FRONTEND_URL}/google-success?token=${token}`);
+  }
+);
+
+/* ================= CHANGE PASSWORD ================= */
 
 router.post("/change-password", async (req, res) => {
   try {
     const { email, oldPassword, newPassword } = req.body;
 
-    if (!email || !oldPassword || !newPassword) {
-      return res.status(400).json({ error: "All fields are required" });
-    }
-
     if (!isStrongPassword(newPassword)) {
-      return res.status(400).json({
-        error:
-          "New password must contain uppercase, lowercase, number, special character and be 8+ chars.",
-      });
+      return res.status(400).json({ error: "Weak password" });
     }
 
     const user = await User.findOne({ email });
@@ -178,7 +205,7 @@ router.post("/change-password", async (req, res) => {
 
     const match = await bcrypt.compare(oldPassword, user.password);
     if (!match) {
-      return res.status(400).json({ error: "Old password is incorrect" });
+      return res.status(400).json({ error: "Old password incorrect" });
     }
 
     user.password = await bcrypt.hash(newPassword, 10);
@@ -187,13 +214,11 @@ router.post("/change-password", async (req, res) => {
     return res.json({ success: true });
   } catch (err) {
     console.error("Change password error:", err);
-    return res
-      .status(500)
-      .json({ error: "Server error in changing password" });
+    return res.status(500).json({ error: "Change password failed" });
   }
 });
 
-/* ---------------- ENSURE SELLER ---------------- */
+/* ================= ENSURE SELLER ================= */
 
 export const ensureSellerUser = async () => {
   try {
@@ -206,15 +231,14 @@ export const ensureSellerUser = async () => {
         password: hashed,
         role: "seller",
       });
-
       await Profile.create({ userId: user._id, email: SELLER_EMAIL });
-      console.log("✅ Seller user created:", SELLER_EMAIL);
     } else {
       user.role = "seller";
       user.password = hashed;
       await user.save();
-      console.log("✅ Seller user updated from .env:", SELLER_EMAIL);
     }
+
+    console.log("✅ Seller ensured:", SELLER_EMAIL);
   } catch (err) {
     console.error("❌ ensureSellerUser error:", err);
   }

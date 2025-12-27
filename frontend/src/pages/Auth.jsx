@@ -2,12 +2,12 @@ import { useState, useRef } from "react";
 import { Mail, Lock } from "lucide-react";
 
 export function Auth({ onAuthSuccess }) {
-  const [mode, setMode] = useState("login");
-  const [step, setStep] = useState("send");
+  const [mode, setMode] = useState("login"); // login | signup
+  const [step, setStep] = useState("send"); // send | otp
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [otp, setOtp] = useState(Array(6).fill("")); // ✅ 6-digit OTP
+  const [otp, setOtp] = useState(Array(6).fill(""));
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -15,7 +15,7 @@ export function Auth({ onAuthSuccess }) {
   const API_URL = import.meta.env.VITE_API_URL;
   const otpRefs = useRef([]);
 
-  /* ---------------- SEND OTP ---------------- */
+  /* ================= SEND OTP ================= */
   const handleSendOtp = async (e) => {
     e.preventDefault();
     setLoading(true);
@@ -40,7 +40,7 @@ export function Auth({ onAuthSuccess }) {
     }
   };
 
-  /* ---------------- VERIFY OTP ---------------- */
+  /* ================= VERIFY OTP ================= */
   const handleVerifyOtp = async (e) => {
     e.preventDefault();
     setLoading(true);
@@ -69,7 +69,7 @@ export function Auth({ onAuthSuccess }) {
     }
   };
 
-  /* ---------------- SIGN UP ---------------- */
+  /* ================= SIGN UP ================= */
   const handleSignup = async (e) => {
     e.preventDefault();
     setLoading(true);
@@ -95,7 +95,7 @@ export function Auth({ onAuthSuccess }) {
     }
   };
 
-  /* ---------------- OTP INPUT ---------------- */
+  /* ================= OTP INPUT ================= */
   const handleOtpChange = (val, idx) => {
     if (!/^\d?$/.test(val)) return;
 
@@ -103,13 +103,18 @@ export function Auth({ onAuthSuccess }) {
     next[idx] = val;
     setOtp(next);
 
-    if (val && idx < 5) otpRefs.current[idx + 1].focus(); // ✅ 6-digit focus
+    if (val && idx < 5) otpRefs.current[idx + 1].focus();
   };
 
   const handleBackspace = (e, idx) => {
     if (e.key === "Backspace" && !otp[idx] && idx > 0) {
       otpRefs.current[idx - 1].focus();
     }
+  };
+
+  /* ================= GOOGLE LOGIN ================= */
+  const handleGoogleLogin = () => {
+    window.location.href = `${API_URL}/api/auth/google`;
   };
 
   return (
@@ -122,7 +127,7 @@ export function Auth({ onAuthSuccess }) {
             : <>Welcome to <span className="text-green-600">Zeph</span></>}
         </h1>
 
-        {/* ---------- SIGN UP ---------- */}
+        {/* ================= SIGN UP ================= */}
         {mode === "signup" && (
           <form onSubmit={handleSignup} className="space-y-5">
             <Input icon={<Mail />} value={email} setValue={setEmail} placeholder="Email address" />
@@ -136,7 +141,7 @@ export function Auth({ onAuthSuccess }) {
           </form>
         )}
 
-        {/* ---------- SEND OTP ---------- */}
+        {/* ================= SEND OTP ================= */}
         {mode === "login" && step === "send" && (
           <form onSubmit={handleSendOtp} className="space-y-5">
             <Input icon={<Mail />} value={email} setValue={setEmail} placeholder="Email address" />
@@ -147,10 +152,31 @@ export function Auth({ onAuthSuccess }) {
             <button className={primaryBtn}>
               {loading ? "Sending OTP..." : "Send OTP"}
             </button>
+
+            {/* --- OR --- */}
+            <div className="flex items-center gap-3 my-2">
+              <div className="flex-1 h-px bg-gray-200" />
+              <span className="text-xs text-gray-400">OR</span>
+              <div className="flex-1 h-px bg-gray-200" />
+            </div>
+
+            {/* GOOGLE LOGIN */}
+            <button
+              type="button"
+              onClick={handleGoogleLogin}
+              className="w-full py-3 rounded-2xl border-2 border-gray-300 text-gray-700 font-semibold flex items-center justify-center gap-3 hover:bg-gray-50 transition"
+            >
+              <img
+                src="https://developers.google.com/identity/images/g-logo.png"
+                alt="Google"
+                className="w-5 h-5"
+              />
+              Continue with Google
+            </button>
           </form>
         )}
 
-        {/* ---------- VERIFY OTP ---------- */}
+        {/* ================= VERIFY OTP ================= */}
         {mode === "login" && step === "otp" && (
           <form onSubmit={handleVerifyOtp} className="space-y-6">
             <p className="text-center text-gray-600 text-sm">
@@ -166,15 +192,7 @@ export function Auth({ onAuthSuccess }) {
                   value={d}
                   onChange={(e) => handleOtpChange(e.target.value, i)}
                   onKeyDown={(e) => handleBackspace(e, i)}
-                  className="
-                    w-12 h-14
-                    text-center text-xl font-bold
-                    rounded-2xl
-                    border-2 border-gray-300
-                    focus:border-green-500
-                    focus:ring-2 focus:ring-green-200
-                    outline-none transition
-                  "
+                  className="w-12 h-14 text-center text-xl font-bold rounded-2xl border-2 border-gray-300 focus:border-green-500 focus:ring-2 focus:ring-green-200 outline-none transition"
                 />
               ))}
             </div>
@@ -195,7 +213,7 @@ export function Auth({ onAuthSuccess }) {
           </form>
         )}
 
-        {/* ---------- TOGGLE ---------- */}
+        {/* ================= TOGGLE ================= */}
         <p className="text-center text-gray-600 mt-6 text-sm">
           {mode === "signup" ? "Already have an account?" : "New here?"}
           <button
@@ -214,7 +232,7 @@ export function Auth({ onAuthSuccess }) {
   );
 }
 
-/* ---------------- UI COMPONENTS ---------------- */
+/* ================= UI COMPONENTS ================= */
 
 const Input = ({ icon, value, setValue, placeholder, type = "text" }) => (
   <div className="flex items-center gap-3 border-2 border-gray-300 p-4 rounded-2xl bg-gray-50 focus-within:border-green-500 transition">
@@ -236,6 +254,6 @@ const ErrorBox = ({ text }) => (
   </p>
 );
 
-/* 🔥 SAME BUTTON STYLE – slightly shorter height */
+/* 🔥 ONE CONSISTENT BUTTON STYLE */
 const primaryBtn =
   "w-full py-3 rounded-2xl bg-green-600 hover:bg-green-700 text-white font-semibold text-base shadow-lg transition";

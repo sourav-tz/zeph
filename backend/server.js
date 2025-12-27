@@ -13,6 +13,11 @@ import chatRoutes from "./routes/chatbot.js";
 import orderRoutes from "./routes/order.js";
 import predictRoutes from "./routes/predict.js"; // ✅ ML ROUTE
 
+import passport from "passport";
+import "./config/passport.js";
+
+
+
 dotenv.config();
 
 const app = express();
@@ -29,12 +34,14 @@ app.get("/", (req, res) => {
 
 /* ================= API ROUTES ================= */
 app.use("/api/auth", authRoutes);
+app.use(passport.initialize());
 app.use("/api/products", productRoutes);
 app.use("/api/cart", cartRoutes);
 app.use("/api/profile", profileRoutes);
 app.use("/api/chat", chatRoutes);
 app.use("/api/orders", orderRoutes);
 app.use("/api/predict", predictRoutes); // ✅ PRICE PREDICTION
+
 
 /* ================= START SERVER ================= */
 connectDB()
