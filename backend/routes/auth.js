@@ -14,9 +14,7 @@ const SELLER_PASSWORD = process.env.SELLER_PASSWORD || "zzephSupport@27";
 const JWT_SECRET = process.env.JWT_SECRET || "supersecretkey";
 const JWT_EXPIRE = "7d";
 
-// 🔥 VERY IMPORTANT (prevents undefined redirect)
-const FRONTEND_URL =
-  process.env.FRONTEND_URL || "http://localhost:5173";
+const FRONTEND_URL = process.env.FRONTEND_URL || "http://localhost:5173";
 
 console.log("🔥 AUTH ROUTES FILE LOADED");
 
@@ -88,7 +86,14 @@ router.post("/send-otp", async (req, res) => {
       return res.status(400).json({ error: "User not found" });
     }
 
-    // 🔐 Password check FIRST
+    // 🔐 Check if Google user
+    if (user.googleId && !user.password) {
+      return res.status(400).json({ 
+        error: "Please use Google Sign-In for this account" 
+      });
+    }
+
+    // Password check
     const match = await bcrypt.compare(password, user.password);
     if (!match) {
       return res.status(400).json({ error: "Wrong password" });
@@ -97,7 +102,7 @@ router.post("/send-otp", async (req, res) => {
     const otp = Math.floor(100000 + Math.random() * 900000).toString();
 
     user.otp = otp;
-    user.otpExpiry = new Date(Date.now() + 10 * 60 * 1000); // 10 min
+    user.otpExpiry = new Date(Date.now() + 10 * 60 * 1000);
     await user.save();
 
     await sendOTPEmail(email, otp);
@@ -169,7 +174,7 @@ router.get(
 );
 
 /**
- * STEP 2: Google callback
+ * STEP 2: Google callback (passport config will handle user creation)
  */
 router.get(
   "/google/callback",
@@ -179,6 +184,12 @@ router.get(
   }),
   (req, res) => {
     const user = req.user;
+
+    console.log("✅ Google login successful:", {
+      userId: user._id,
+      email: user.email,
+      hasGoogleId: !!user.googleId,
+    });
 
     const token = jwt.sign(
       { userId: user._id, role: user.role },
@@ -196,12 +207,19 @@ router.post("/change-password", async (req, res) => {
   try {
     const { email, oldPassword, newPassword } = req.body;
 
+    const user = await User.findOne({ email });
+    if (!user) return res.status(400).json({ error: "User not found" });
+
+    // 🔥 Block Google users
+    if (user.googleId && !user.password) {
+      return res.status(403).json({ 
+        error: "Google users cannot change password" 
+      });
+    }
+
     if (!isStrongPassword(newPassword)) {
       return res.status(400).json({ error: "Weak password" });
     }
-
-    const user = await User.findOne({ email });
-    if (!user) return res.status(400).json({ error: "User not found" });
 
     const match = await bcrypt.compare(oldPassword, user.password);
     if (!match) {

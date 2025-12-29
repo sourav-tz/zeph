@@ -11,11 +11,12 @@ import profileRoutes from "./routes/profile.js";
 import cartRoutes from "./routes/cart.js";
 import chatRoutes from "./routes/chatbot.js";
 import orderRoutes from "./routes/order.js";
-import predictRoutes from "./routes/predict.js";
+import predictRoutes from "./routes/predict.js"; // ✅ ML ROUTE
 
-// Passport
 import passport from "passport";
 import "./config/passport.js";
+
+
 
 dotenv.config();
 
@@ -25,7 +26,6 @@ const PORT = process.env.PORT || 5005;
 /* ================= MIDDLEWARE ================= */
 app.use(cors());
 app.use(express.json());
-app.use(passport.initialize()); // 🔥 MUST BE BEFORE ROUTES
 
 /* ================= HEALTH CHECK ================= */
 app.get("/", (req, res) => {
@@ -34,17 +34,19 @@ app.get("/", (req, res) => {
 
 /* ================= API ROUTES ================= */
 app.use("/api/auth", authRoutes);
+app.use(passport.initialize());
 app.use("/api/products", productRoutes);
 app.use("/api/cart", cartRoutes);
 app.use("/api/profile", profileRoutes);
 app.use("/api/chat", chatRoutes);
 app.use("/api/orders", orderRoutes);
-app.use("/api/predict", predictRoutes);
+app.use("/api/predict", predictRoutes); // ✅ PRICE PREDICTION
+
 
 /* ================= START SERVER ================= */
 connectDB()
   .then(async () => {
-    await ensureSellerUser();
+    await ensureSellerUser(); // auto-create seller
     app.listen(PORT, () => {
       console.log(`🚀 Server started at port ${PORT}`);
     });
