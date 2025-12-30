@@ -196,19 +196,17 @@ export function Profile({ userId, onLogout }) {
       />
 
       {showAvatarPreview && (
-        <div className="fixed inset-0 bg-black/70 z-50 flex items-center justify-center">
-          <img
-            src={avatarSrc}
-            className="w-64 h-64 rounded-full object-cover border-4 border-white"
-          />
-          <button
-            onClick={() => setShowAvatarPreview(false)}
-            className="absolute top-6 right-6 bg-white p-2 rounded-full"
-          >
-            <X />
-          </button>
-        </div>
-      )}
+  <div
+    className="fixed inset-0 bg-black/70 z-50 flex items-center justify-center"
+    onClick={() => setShowAvatarPreview(false)} // outside click closes
+  >
+    <img
+      src={avatarSrc}
+      onClick={(e) => e.stopPropagation()} // image click won't close
+      className="w-64 h-64 rounded-full object-cover border-4 border-white"
+    />
+  </div>
+)}
 
       <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-green-50 via-white to-green-50 p-4">
         <div className="w-full max-w-2xl bg-white rounded-2xl shadow-2xl overflow-hidden">
@@ -227,7 +225,7 @@ export function Profile({ userId, onLogout }) {
               {showAvatarMenu && (
                 <div className="absolute top-24 left-0 bg-white rounded-xl shadow w-44 overflow-hidden">
                   <button
-                    className="w-full px-4 py-2 text-sm hover:bg-gray-100"
+                    className="w-full px-4 py-2 text-sm text-black hover:bg-gray-100"
                     onClick={() => {
                       setShowAvatarPreview(true);
                       setShowAvatarMenu(false);
@@ -236,7 +234,7 @@ export function Profile({ userId, onLogout }) {
                     See profile picture
                   </button>
                   <button
-                    className="w-full px-4 py-2 text-sm hover:bg-gray-100"
+                    className="w-full px-4 py-2 text-sm text-black hover:bg-gray-100"
                     onClick={() => fileInputRef.current.click()}
                   >
                     {uploadingAvatar ? "Uploading..." : "Upload picture"}

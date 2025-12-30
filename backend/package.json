@@ -4,6 +4,7 @@
   "description": "",
   "main": "server.js",
   "scripts": {
+    "build": "pip install -r requirements.txt && python ml/seasonal/train_model.py",
     "start": "node server.js"
   },
   "keywords": [],
