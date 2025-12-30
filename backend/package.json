@@ -4,7 +4,7 @@
   "description": "",
   "main": "server.js",
   "scripts": {
-    "start": "pip install --break-system-packages -r requirements.txt && python ml/train.py && node server.js"
+    "start": "pip install --break-system-packages -r requirements.txt && python ml/seasonal/train.py && node server.js"
   },
   "keywords": [],
   "author": "",
