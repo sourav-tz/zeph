@@ -1,5 +1,8 @@
-node_modules
+# backend/.gitignore
+node_modules/
 .env
+*.log
+.DS_Store
 ml/model.pkl
 __pycache__/
 *.pyc

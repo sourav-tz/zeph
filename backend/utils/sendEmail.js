@@ -9,7 +9,7 @@ export const sendOTPEmail = async (to, otp) => {
     const msg = {
       to: to,
       from: {
-        email: process.env.SENDGRID_FROM_EMAIL || 'zphspprt@gmail.com',
+        email: process.env.SENDGRID_FROM_EMAIL || 'loltololl222@gmail.com',
         name: 'Zeph Support'
       },
       subject: 'Zeph OTP Verification',
