@@ -6,7 +6,8 @@ import Profile from "../models/Profile.js";
 /* ================= ENV VARIABLES ================= */
 const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID;
 const GOOGLE_CLIENT_SECRET = process.env.GOOGLE_CLIENT_SECRET;
-const GOOGLE_CALLBACK_URL = process.env.GOOGLE_CALLBACK_URL;
+const GOOGLE_CALLBACK_URL = process.env.GOOGLE_CALLBACK_URL || 
+  "http://localhost:5005/api/auth/google/callback";
 
 console.log("🔐 Passport Google Strategy loaded");
 

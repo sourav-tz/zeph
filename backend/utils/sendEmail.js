@@ -1,33 +1,26 @@
-import nodemailer from "nodemailer";
+// utils/sendEmail.js
+import sgMail from '@sendgrid/mail';
 import { otpEmailTemplate } from "./otpTemplate.js";
 
+sgMail.setApiKey(process.env.SENDGRID_API_KEY);
+
 export const sendOTPEmail = async (to, otp) => {
-  const transporter = nodemailer.createTransport({
-    host: "smtp.gmail.com",
-    port: 587,
-    secure: false, // TLS
-    auth: {
-      user: process.env.EMAIL_USER,
-      pass: process.env.EMAIL_PASS.replace(/\s/g, ""), // 🔥 VERY IMPORTANT
-    },
+  try {
+    const msg = {
+      to: to,
+      from: {
+        email: process.env.SENDGRID_FROM_EMAIL || 'zphspprt@gmail.com',
+        name: 'Zeph Support'
+      },
+      subject: 'Zeph OTP Verification',
+      html: otpEmailTemplate(otp),
+    };
 
-    // 🔥 These 3 lines fix Render timeout
-    connectionTimeout: 20_000,
-    greetingTimeout: 20_000,
-    socketTimeout: 20_000,
-
-    tls: {
-      rejectUnauthorized: false,
-    },
-  });
-
-  // 🔥 Render needs this handshake
-  await transporter.verify();
-
-  await transporter.sendMail({
-    from: `"Zeph Support" <${process.env.EMAIL_USER}>`,
-    to,
-    subject: "Zeph OTP Verification",
-    html: otpEmailTemplate(otp),
-  });
+    const result = await sgMail.send(msg);
+    console.log('✅ OTP email sent via SendGrid to:', to);
+    return result;
+  } catch (error) {
+    console.error('❌ SendGrid error:', error.response?.body || error);
+    throw new Error('Failed to send OTP email');
+  }
 };
