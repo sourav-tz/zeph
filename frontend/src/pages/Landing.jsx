@@ -649,7 +649,7 @@ const handleSeasonalSubmit = async (e) => {
               ))}
             </div>
 
-            <p className="text-gray-700 mb-6 italic">
+            <p className="text-gray-700 mb-6 italic line-clamp-8">
               "{t.comment}"
             </p>
 

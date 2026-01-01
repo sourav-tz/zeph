@@ -38,9 +38,8 @@ router.post("/", async (req, res) => {
         .json({ message: "Review allowed only after delivery" });
     }
 
-    // 5️⃣ already reviewed (double safety)
-    const alreadyReviewed = await Review.findOne({ orderId, userId });
-    if (alreadyReviewed) {
+    // 5️⃣ already reviewed? (MAIN CHECK)
+    if (order.isReviewed) {
       return res
         .status(400)
         .json({ message: "Review already submitted" });
@@ -62,6 +61,10 @@ router.post("/", async (req, res) => {
       comment: comment || "",
     });
 
+    // 🔒 8️⃣ LOCK ORDER (IMPORTANT)
+    order.isReviewed = true;
+    await order.save();
+
     return res.status(201).json(review);
   } catch (err) {
     console.error("Create review error:", err);
@@ -81,17 +84,13 @@ router.post("/", async (req, res) => {
 router.get("/featured", async (req, res) => {
   try {
     const reviews = await Review.aggregate([
-      // 1️⃣ only good reviews
-      {
-        $match: { rating: { $gte: 4 } },
-      },
+      // 1️⃣ good reviews only
+      { $match: { rating: { $gte: 4 } } },
 
-      // 2️⃣ newest first (CRITICAL)
-      {
-        $sort: { createdAt: -1 },
-      },
+      // 2️⃣ newest first (VERY IMPORTANT)
+      { $sort: { createdAt: -1 } },
 
-      // 3️⃣ one review per user → newest taken
+      // 3️⃣ one review per user (latest stays)
       {
         $group: {
           _id: "$userId",
@@ -100,19 +99,13 @@ router.get("/featured", async (req, res) => {
       },
 
       // 4️⃣ flatten
-      {
-        $replaceRoot: { newRoot: "$review" },
-      },
+      { $replaceRoot: { newRoot: "$review" } },
 
-      // 5️⃣ global newest users
-      {
-        $sort: { createdAt: -1 },
-      },
+      // 5️⃣ sort users by latest activity
+      { $sort: { createdAt: -1 } },
 
       // 6️⃣ landing limit
-      {
-        $limit: 3,
-      },
+      { $limit: 3 },
     ]);
 
     // 7️⃣ populate profile (name + avatar)
