@@ -196,17 +196,17 @@ export function Profile({ userId, onLogout }) {
       />
 
       {showAvatarPreview && (
-  <div
-    className="fixed inset-0 bg-black/70 z-50 flex items-center justify-center"
-    onClick={() => setShowAvatarPreview(false)} // outside click closes
-  >
-    <img
-      src={avatarSrc}
-      onClick={(e) => e.stopPropagation()} // image click won't close
-      className="w-64 h-64 rounded-full object-cover border-4 border-white"
-    />
-  </div>
-)}
+        <div
+          className="fixed inset-0 bg-black/70 z-50 flex items-center justify-center"
+          onClick={() => setShowAvatarPreview(false)} // outside click closes
+        >
+          <img
+            src={avatarSrc}
+            onClick={(e) => e.stopPropagation()} // image click won't close
+            className="w-64 h-64 rounded-full object-cover border-4 border-white"
+          />
+        </div>
+      )}
 
       <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-green-50 via-white to-green-50 p-4">
         <div className="w-full max-w-2xl bg-white rounded-2xl shadow-2xl overflow-hidden">
@@ -252,15 +252,26 @@ export function Profile({ userId, onLogout }) {
             <div className="flex flex-col gap-3 sm:items-end">
               <button
                 onClick={onLogout}
-                className="bg-white text-green-700 px-4 py-2 rounded-xl font-semibold flex gap-2"
+                className="
+      bg-white text-green-700
+      w-36 py-2
+      rounded-xl font-semibold
+      flex items-center justify-center gap-2
+    "
               >
-                <LogOut /> Logout
+                <LogOut size={18} /> Logout
               </button>
+
               <button
                 onClick={() => (window.location.href = "/products")}
-                className="bg-white text-green-700 px-4 py-2 rounded-xl font-semibold flex gap-2"
+                className="
+      bg-white text-green-700
+      w-36 py-2
+      rounded-xl font-semibold
+      flex items-center justify-center gap-2
+    "
               >
-                <ArrowLeft /> Back
+                <ArrowLeft size={18} /> Back
               </button>
             </div>
           </div>

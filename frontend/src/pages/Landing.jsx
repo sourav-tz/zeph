@@ -22,6 +22,7 @@ function Landing() {
   const [email, setEmail] = useState("");
   const [subscribed, setSubscribed] = useState(false);
   const [hoveredCardIdx, setHoveredCardIdx] = useState(null);
+  const [predicting, setPredicting] = useState(false);
   // ⭐ TESTIMONIAL STATES (NEW)
 const [testimonials, setTestimonials] = useState([]);
 const [loadingTestimonials, setLoadingTestimonials] = useState(true);
@@ -100,22 +101,22 @@ const handleSeasonalSubmit = async (e) => {
 
   const now = new Date();
   const currentYear = now.getFullYear();
-  const currentMonth = now.getMonth() + 1; // 1–12
+  const currentMonth = now.getMonth() + 1;
 
   const selectedMonthNumber = monthMap[seasonalMonth];
-  const selectedYearNumber = Number(predictionYear); // ✅ FIX
+  const selectedYearNumber = Number(predictionYear);
 
-  // ❌ block ONLY past months of current year
   if (
     selectedYearNumber === currentYear &&
-    selectedMonthNumber < currentMonth   // ✅ FIX (< not <=)
+    selectedMonthNumber < currentMonth
   ) {
     setSeasonalMessage("Please select current or future month.");
     return;
   }
 
   try {
-    setSeasonalMessage("Predicting price...");
+    setPredicting(true);          // 🔥 start loader
+    setSeasonalMessage("");
 
     const res = await fetch(`${API_URL}/api/predict`, {
       method: "POST",
@@ -127,18 +128,15 @@ const handleSeasonalSubmit = async (e) => {
       }),
     });
 
-    if (!res.ok) {
-      throw new Error("Prediction API failed");
-    }
+    if (!res.ok) throw new Error("Prediction API failed");
 
     const data = await res.json();
-
-    setSeasonalMessage(
-      `₹${data.price}`
-    );
+    setSeasonalMessage(`₹${data.price}`);
   } catch (err) {
     console.error(err);
     setSeasonalMessage("Prediction failed. Try again.");
+  } finally {
+    setPredicting(false);         // 🔥 stop loader
   }
 };
 
@@ -529,19 +527,36 @@ const handleSeasonalSubmit = async (e) => {
     {/* RESULT */}
 <div className="mt-3 flex justify-center">
   <div
-    className="bg-white
-               border border-green-300
-               rounded-lg
-               px-4 py-2
-               flex items-center gap-3"
+    className="
+      bg-white
+      border border-green-300
+      rounded-lg
+      px-5 py-3
+      min-w-[180px]
+      flex items-center justify-center
+      gap-3
+    "
   >
-    <p className="text-[10px] uppercase tracking-wide text-gray-500">
-      Predicted Price : 
-    </p>
-
-    <p className="text-lg font-semibold text-green-700">
-      {seasonalMessage}
-    </p>
+    {predicting ? (
+      <div
+        className="
+          w-6 h-6
+          border-4 border-green-500/30
+          border-t-green-600
+          rounded-full
+          animate-spin
+        "
+      />
+    ) : (
+      <>
+        <p className="text-[10px] uppercase tracking-wide text-gray-500">
+          Predicted Price :
+        </p>
+        <p className="text-lg font-semibold text-green-700">
+          {seasonalMessage || "- - -"}
+        </p>
+      </>
+    )}
   </div>
 </div>
   </div>
@@ -616,11 +631,19 @@ const handleSeasonalSubmit = async (e) => {
     </h3>
 
     <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-      {loadingTestimonials ? (
-        <p className="text-center col-span-3 text-gray-500">
-          Loading reviews…
-        </p>
-      ) : (
+  {loadingTestimonials ? (
+    <div className="col-span-3 flex items-center justify-center py-16">
+      <div
+        className="
+          w-10 h-10
+          border-4 border-green-500/30
+          border-t-green-600
+          rounded-full
+          animate-spin
+        "
+      />
+    </div>
+  ) : (
         testimonials.map((t, idx) => (
           <div
             key={t._id}

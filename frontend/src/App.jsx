@@ -1,4 +1,12 @@
-import { BrowserRouter, Routes, Route, useNavigate, useSearchParams } from "react-router-dom";
+import {
+  BrowserRouter,
+  Routes,
+  Route,
+  useNavigate,
+  useSearchParams,
+} from "react-router-dom";
+import { useEffect, useState } from "react";
+
 import Landing from "./pages/Landing";
 import { Products } from "./pages/Products";
 import { Profile } from "./pages/Profile";
@@ -7,7 +15,9 @@ import Seller from "./pages/Seller";
 import { SellerProfile } from "./pages/SellerProfile";
 import MyOrders from "./pages/MyOrders";
 import SellerOrders from "./pages/SellerOrders";
-import { useEffect, useState } from "react";
+
+// ✅ Loader
+import ServerLoading from "./components/ServerLoading";
 
 /* ================= GOOGLE SUCCESS PAGE ================= */
 
@@ -23,10 +33,8 @@ function GoogleSuccess({ onAuthSuccess }) {
       return;
     }
 
-    // 🔐 Save token
     localStorage.setItem("token", token);
 
-    // 🔍 Decode JWT payload (base64)
     const payload = JSON.parse(atob(token.split(".")[1]));
 
     const user = {
@@ -49,6 +57,23 @@ function GoogleSuccess({ onAuthSuccess }) {
 function App() {
   const [userId, setUserId] = useState(localStorage.getItem("userId"));
   const [userRole, setUserRole] = useState(localStorage.getItem("userRole"));
+
+  // ✅ server loading state
+  const [serverReady, setServerReady] = useState(false);
+
+  // ✅ ping backend (Render wake-up)
+  const pingServer = async () => {
+    try {
+      await fetch("https://zephback.onrender.com/api/health");
+      setServerReady(true);
+    } catch {
+      setTimeout(pingServer, 3000);
+    }
+  };
+
+  useEffect(() => {
+    pingServer();
+  }, []);
 
   const handleLogin = (user) => {
     setUserId(user._id);
@@ -78,31 +103,28 @@ function App() {
     return element;
   };
 
+  // ✅ SHOW LOADER BEFORE APP
+  if (!serverReady) {
+    return <ServerLoading />;
+  }
+
   return (
     <BrowserRouter>
       <Routes>
-        {/* Landing */}
         <Route path="/" element={<Landing />} />
 
-        {/* Sign in */}
-        <Route
-          path="/signin"
-          element={<Auth onAuthSuccess={handleLogin} />}
-        />
+        <Route path="/signin" element={<Auth onAuthSuccess={handleLogin} />} />
 
-        {/* ✅ Google OAuth callback page */}
         <Route
           path="/google-success"
           element={<GoogleSuccess onAuthSuccess={handleLogin} />}
         />
 
-        {/* Buyer products */}
         <Route
           path="/products"
           element={<ProtectedRoute element={<Products userId={userId} />} />}
         />
 
-        {/* Seller dashboard */}
         <Route
           path="/seller"
           element={
@@ -118,7 +140,6 @@ function App() {
           }
         />
 
-        {/* Buyer profile */}
         <Route
           path="/profile"
           element={
@@ -128,14 +149,16 @@ function App() {
           }
         />
 
-        {/* Seller profile */}
         <Route
           path="/seller-profile"
           element={
             <ProtectedRoute
               element={
                 userRole === "seller" ? (
-                  <SellerProfile userId={userId} onLogout={handleLogout} />
+                  <SellerProfile
+                    userId={userId}
+                    onLogout={handleLogout}
+                  />
                 ) : (
                   <Profile userId={userId} onLogout={handleLogout} />
                 )
@@ -144,13 +167,11 @@ function App() {
           }
         />
 
-        {/* Buyer orders */}
         <Route
           path="/my-orders"
           element={<ProtectedRoute element={<MyOrders userId={userId} />} />}
         />
 
-        {/* Seller orders */}
         <Route
           path="/seller-orders"
           element={

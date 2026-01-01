@@ -12,6 +12,7 @@ import {
   CreditCard      // optional for icon
 } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
+import ProductReviews from "./ProductReviews";
 
 export function Products({ userId }) {
   const [products, setProducts] = useState([]);
@@ -34,6 +35,10 @@ export function Products({ userId }) {
   const [showOrderPopup, setShowOrderPopup] = useState(false);
   const [orderMode, setOrderMode] = useState("cart"); // "cart" | "buy-now"
   const [orderLoading, setOrderLoading] = useState(false);
+
+  // PRODUCT MODAL
+const [showProductModal, setShowProductModal] = useState(false);
+const [activeProduct, setActiveProduct] = useState(null);
 
   const API_URL = import.meta.env.VITE_API_URL;
   const navigate = useNavigate();
@@ -89,6 +94,18 @@ export function Products({ userId }) {
     document.body.style.overflow = showCartDrawer ? "hidden" : "";
     return () => (document.body.style.overflow = "");
   }, [showCartDrawer]);
+
+  useEffect(() => {
+  if (showProductModal) {
+    document.body.style.overflow = "hidden";
+  } else {
+    document.body.style.overflow = "";
+  }
+
+  return () => {
+    document.body.style.overflow = "";
+  };
+}, [showProductModal]);
 
   /* ================= HELPERS ================= */
   const isInCart = (id) =>
@@ -253,7 +270,7 @@ export function Products({ userId }) {
       {/* Quantity popup */}
       {showQtyPopup && (
         <div
-          className="fixed inset-0 bg-black/40 z-[150] flex items-center justify-center"
+          className="fixed inset-0 bg-black/40 z-[600] flex items-center justify-center"
           onClick={() => setShowQtyPopup(false)}
         >
           <div
@@ -295,7 +312,7 @@ export function Products({ userId }) {
       {/* ORDER PAYMENT POPUP */}
       {showOrderPopup && (
         <div
-          className="fixed inset-0 bg-black/40 z-[160] flex items-center justify-center"
+          className="fixed inset-0 bg-black/40 z-[600] flex items-center justify-center"
           onClick={() => setShowOrderPopup(false)}
         >
           <div
@@ -508,15 +525,21 @@ export function Products({ userId }) {
         </div>
 
         {loading ? (
-          <p className="text-center py-20">Loading...</p>
-        ) : (
+  <div className="flex items-center justify-center h-[60vh]">
+    <div className="w-10 h-10 border-4 border-green-500 border-t-transparent rounded-full animate-spin" />
+  </div>
+) : (
           <div className="grid gap-6 grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4">
             {filteredProducts.map((product) => {
               const added = isInCart(product._id);
               return (
                 <div
                   key={product._id}
-                  className="bg-white rounded-2xl shadow overflow-hidden"
+                  onClick={() => {
+                    setActiveProduct(product);
+                    setShowProductModal(true);
+                  }}
+                  className="bg-white rounded-2xl shadow overflow-hidden cursor-pointer"
                 >
                   <img
                     src={product.image_url}
@@ -535,36 +558,37 @@ export function Products({ userId }) {
                     </div>
 
                     <div className="grid grid-cols-2 gap-3 mt-4">
-                      <button
-                        onClick={() => {
-                          if (added) {
-                            setAlreadyAddedPopup(true);
-                            setTimeout(
-                              () => setAlreadyAddedPopup(false),
-                              2000
-                            );
-                            return;
-                          }
-                          setSelectedProduct(product);
-                          setQty(1);
-                          setShowQtyPopup(true);
-                        }}
-                        className={`py-2 rounded-xl text-white ${
-                          added
-                            ? "bg-gray-400 opacity-60"
-                            : "bg-green-700"
-                        }`}
-                      >
-                        Add to Cart
-                      </button>
+  <button
+    onClick={(e) => {
+      e.stopPropagation(); // 🔥 VERY IMPORTANT
+      if (added) {
+        setAlreadyAddedPopup(true);
+        setTimeout(() => setAlreadyAddedPopup(false), 2000);
+        return;
+      }
+      setSelectedProduct(product);
+      setQty(1);
+      setShowQtyPopup(true);
+    }}
+    className={`py-2 rounded-xl text-white ${
+      added
+        ? "bg-gray-400 opacity-60"
+        : "bg-green-700"
+    }`}
+  >
+    Add to Cart
+  </button>
 
-                      <button
-                        onClick={() => openBuyNowOrderPopup(product)}
-                        className="py-2 rounded-xl border border-green-700 text-green-700"
-                      >
-                        Buy Now
-                      </button>
-                    </div>
+  <button
+    onClick={(e) => {
+      e.stopPropagation(); // 🔥 VERY IMPORTANT
+      openBuyNowOrderPopup(product);
+    }}
+    className="py-2 rounded-xl border border-green-700 text-green-700"
+  >
+    Buy Now
+  </button>
+</div>
                   </div>
                 </div>
               );
@@ -572,6 +596,115 @@ export function Products({ userId }) {
           </div>
         )}
       </div>
+      {showProductModal && activeProduct && (
+  <div className="fixed inset-0 z-[300] flex justify-center pt-28 md:pt-24">
+
+    {/* DARK OVERLAY */}
+    <div
+      className="absolute inset-0 bg-black/50"
+      onClick={() => setShowProductModal(false)}
+    />
+
+    {/* MODAL */}
+    <div
+      className="
+        relative bg-white w-[95%] max-w-5xl
+        h-[85vh] md:h-[80vh]
+        overflow-y-auto
+        rounded-3xl shadow-2xl
+        p-6 md:p-10
+      "
+      onClick={(e) => e.stopPropagation()}
+    >
+
+      {/* CLOSE */}
+      {/* STICKY CLOSE BUTTON */}
+<div className="sticky top-4 z-[50] flex justify-end pointer-events-none">
+  <button
+    onClick={() => setShowProductModal(false)}
+    className="
+      pointer-events-auto
+      w-10 h-10
+      flex items-center justify-center
+      rounded-full
+      bg-black/30 backdrop-blur
+      text-white
+      hover:bg-black/50
+      transition
+    "
+  >
+    <X size={22} />
+  </button>
+</div>
+
+      {/* PRODUCT CONTENT */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
+
+        {/* IMAGE */}
+        <img
+          src={activeProduct.image_url}
+          className="
+            w-full
+            max-h-[300px] md:max-h-[450px]
+            object-cover
+            rounded-2xl
+          "
+        />
+
+        {/* DETAILS */}
+        <div>
+          <h2 className="text-3xl font-bold">
+            {activeProduct.name}
+          </h2>
+
+          <p className="text-green-700 text-xl font-semibold mt-2">
+            ₹{activeProduct.price}
+          </p>
+
+          <p className="text-gray-600 mt-4 leading-relaxed">
+            {activeProduct.description}
+          </p>
+
+          {/* ACTIONS */}
+          <div className="flex flex-col sm:flex-row gap-4 mt-6">
+            <button
+              onClick={() => {
+                setSelectedProduct(activeProduct);
+                setQty(1);
+                setShowQtyPopup(true);
+              }}
+              className="
+                bg-green-700 text-white
+                px-6 py-3 rounded-xl
+                hover:bg-green-800 transition
+              "
+            >
+              Add to Cart
+            </button>
+
+            <button
+              onClick={() => openBuyNowOrderPopup(activeProduct)}
+              className="
+                border border-green-700
+                text-green-700
+                px-6 py-3 rounded-xl
+                hover:bg-green-50 transition
+              "
+            >
+              Buy Now
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* REVIEWS SECTION */}
+      <div className="mt-10 pt-6">
+        <ProductReviews productId={activeProduct._id} />
+      </div>
+
+    </div>
+  </div>
+)}
     </div>
   );
 }

@@ -294,7 +294,7 @@ export function SellerProfile({ userId, onLogout }) {
               ) : (
                 <div>
                   <p className="text-xs text-gray-400 uppercase">
-                    Phone (required)
+                    Phone
                   </p>
                   <p className="font-semibold text-lg">
                     {profile?.phone || "N/A"}

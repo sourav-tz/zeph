@@ -28,6 +28,9 @@ export default function MyOrders({ userId }) {
   const [comment, setComment] = useState("");
   const [submittingReview, setSubmittingReview] = useState(false);
 
+  // ✅ THANK YOU POPUP
+const [showThanksPopup, setShowThanksPopup] = useState(false);
+
   const loadOrders = async () => {
     if (!userId) return;
     try {
@@ -79,25 +82,39 @@ export default function MyOrders({ userId }) {
     if (!reviewOrder) return;
 
     try {
-      setSubmittingReview(true);
+  setSubmittingReview(true);
 
-      await fetch(`${API_URL}/api/reviews`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          userId,
-          orderId: reviewOrder._id,
-          productId: reviewOrder.items[0].product,
-          rating,
-          comment,
-        }),
-      });
+  await fetch(`${API_URL}/api/reviews`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      userId,
+      orderId: reviewOrder._id,
+      productId: reviewOrder.items[0].product,
+      rating,
+      comment,
+    }),
+  });
 
-      setShowReviewPopup(false);
-      setRating(5);
-      setComment("");
-      loadOrders(); // refresh -> isReviewed true
-    } catch (err) {
+  // close review popup
+  setShowReviewPopup(false);
+
+  // reset form
+  setRating(5);
+  setComment("");
+
+  // refresh orders (isReviewed = true)
+  loadOrders();
+
+  // ✅ SHOW THANK YOU POPUP
+  setShowThanksPopup(true);
+
+  // auto hide after 2.5s
+  setTimeout(() => {
+    setShowThanksPopup(false);
+  }, 2500);
+
+} catch (err) {
       console.error("Review submit failed", err);
       alert("Failed to submit review");
     } finally {
@@ -108,9 +125,19 @@ export default function MyOrders({ userId }) {
   if (!userId)
     return <p className="p-10 text-center text-gray-500">Please login</p>;
 
-  if (loading)
-    return <p className="p-10 text-center text-gray-500">Loading orders…</p>;
-
+  if (loading) {
+  return (
+    <div className="min-h-screen flex items-center justify-center bg-gray-50">
+      <div className="
+        w-10 h-10
+        border-4 border-green-500
+        border-t-transparent
+        rounded-full
+        animate-spin
+      " />
+    </div>
+  );
+}
   return (
     <div className="min-h-screen bg-gradient-to-b from-green-50 via-white to-white">
       {/* ===== HEADER ===== */}
@@ -361,6 +388,25 @@ export default function MyOrders({ userId }) {
           </div>
         </div>
       )}
+      {showThanksPopup && (
+  <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
+    <div
+      className="
+        bg-white rounded-3xl shadow-2xl
+        px-8 py-6 text-center
+        animate-[fadeIn_.3s_ease-out]
+      "
+    >
+      <div className="text-4xl mb-2">🌱</div>
+      <h3 className="text-xl font-semibold text-green-700">
+        Thanks for reviewing!
+      </h3>
+      <p className="text-sm text-gray-600 mt-1">
+        Your feedback helps us grow
+      </p>
+    </div>
+  </div>
+)}
     </div>
   );
 }

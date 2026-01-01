@@ -227,8 +227,18 @@ function Seller({ userId }) {
 
         {/* PRODUCTS GRID */}
         {loading ? (
-          <p className="text-center py-20">Loading…</p>
-        ) : (
+  <div className="flex items-center justify-center py-20">
+    <div
+      className="
+        w-10 h-10
+        border-4 border-green-500
+        border-t-transparent
+        rounded-full
+        animate-spin
+      "
+    />
+  </div>
+) : (
           <div className="grid gap-6 sm:gap-8 grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 pb-12">
             {filteredProducts.map((p) => (
               <div

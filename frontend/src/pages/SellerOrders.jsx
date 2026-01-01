@@ -43,8 +43,20 @@ export default function SellerOrders({ userId }) {
   }
 
   if (loading) {
-    return <p className="p-6 text-center">Loading orders…</p>;
-  }
+  return (
+    <div className="min-h-screen flex items-center justify-center">
+      <div
+        className="
+          w-10 h-10
+          border-4 border-green-500
+          border-t-transparent
+          rounded-full
+          animate-spin
+        "
+      />
+    </div>
+  );
+}
 
   return (
     <div className="min-h-screen bg-gray-50">
