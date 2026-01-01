@@ -34,6 +34,12 @@ const orderSchema = new mongoose.Schema(
       enum: ["ORDERED", "SHIPPED", "DELIVERED", "CANCELLED"],
       default: "ORDERED",
     },
+
+    // 🔥 IMPORTANT FOR REVIEW SYSTEM
+    isReviewed: {
+      type: Boolean,
+      default: false,
+    },
   },
   { timestamps: true }
 );

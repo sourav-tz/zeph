@@ -11,7 +11,8 @@ import profileRoutes from "./routes/profile.js";
 import cartRoutes from "./routes/cart.js";
 import chatRoutes from "./routes/chatbot.js";
 import orderRoutes from "./routes/order.js";
-import predictRoutes from "./routes/predict.js"; // ✅ ML ROUTE
+import predictRoutes from "./routes/predict.js"; // ML ROUTE
+import reviewRoutes from "./routes/reviewRoutes.js";
 
 import passport from "passport";
 import "./config/passport.js";
@@ -40,6 +41,7 @@ app.use("/api/cart", cartRoutes);
 app.use("/api/profile", profileRoutes);
 app.use("/api/chat", chatRoutes);
 app.use("/api/orders", orderRoutes);
+app.use("/api/reviews", reviewRoutes);
 app.use("/api/predict", predictRoutes); // ✅ PRICE PREDICTION
 
 

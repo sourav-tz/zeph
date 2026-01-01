@@ -22,6 +22,9 @@ function Landing() {
   const [email, setEmail] = useState("");
   const [subscribed, setSubscribed] = useState(false);
   const [hoveredCardIdx, setHoveredCardIdx] = useState(null);
+  // ⭐ TESTIMONIAL STATES (NEW)
+const [testimonials, setTestimonials] = useState([]);
+const [loadingTestimonials, setLoadingTestimonials] = useState(true);
 
   // seasonal price prediction (dummy)
   const [seasonalItem, setSeasonalItem] = useState("");
@@ -68,6 +71,15 @@ const [predictionYear, setPredictionYear] = useState(currentYear + 1);
     window.addEventListener("scroll", handleScroll);
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
+  useEffect(() => {
+  fetch(`${API_URL}/api/reviews/featured`)
+    .then(res => res.json())
+    .then(data => {
+      setTestimonials(Array.isArray(data) ? data : []);
+      setLoadingTestimonials(false);
+    })
+    .catch(() => setLoadingTestimonials(false));
+}, []);
 
   const handleSubscribe = (e) => {
     e.preventDefault();
@@ -596,53 +608,64 @@ const handleSeasonalSubmit = async (e) => {
       </section>
 
       {/* TESTIMONIALS */}
-      <section id="testimonials" className="py-24 px-6">
-        <div className="max-w-6xl mx-auto">
-          <h3 className="text-5xl font-bold text-center mb-20 slide-in">
-            What Our Customers Say
-          </h3>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-            {[
-              {
-                name: "Haruka Tanaka",
-                text: "Best produce I've ever bought online. Everything is so fresh and the delivery is incredibly fast!",
-              },
-              {
-                name: "Riku Yamamoto",
-                text: "Love supporting local farmers. The quality difference is night and day compared to grocery stores.",
-              },
-              {
-                name: "Aoi Nakamura",
-                text: "Amazing customer service and the subscription boxes are perfect for my family's needs.",
-              },
-            ].map((testimonial, idx) => (
-              <div
-                key={idx}
-                className="bg-gradient-to-br from-green-50 to-white rounded-xl p-8 border border-green-200 shadow-lg hover:shadow-xl transition transform hover:-translate-y-1 slide-in card-3d interactive-card"
-                style={{ animationDelay: `${idx * 0.1}s` }}
-                onMouseEnter={() => setHoveredCardIdx(idx + 10)}
-                onMouseLeave={() => setHoveredCardIdx(null)}
-              >
-                <div className="flex gap-1 mb-6">
-                  {[...Array(5)].map((_, i) => (
-                    <Star
-                      key={i}
-                      className={`w-5 h-5 fill-yellow-400 text-yellow-400 transition-transform duration-300 ${hoveredCardIdx === idx + 10 ? "scale-125" : ""
-                        }`}
-                      style={{ transitionDelay: `${i * 50}ms` }}
-                    />
-                  ))}
-                </div>
-                <p className="text-gray-700 mb-6 italic">
-                  "{testimonial.text}"
-                </p>
-                <p className="font-bold text-gray-900">{testimonial.name}</p>
-                <p className="text-green-600 text-sm">Verified Customer</p>
-              </div>
-            ))}
+      {/* TESTIMONIALS */}
+<section id="testimonials" className="py-24 px-6">
+  <div className="max-w-6xl mx-auto">
+    <h3 className="text-5xl font-bold text-center mb-20 slide-in">
+      What Our Customers Say
+    </h3>
+
+    <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+      {loadingTestimonials ? (
+        <p className="text-center col-span-3 text-gray-500">
+          Loading reviews…
+        </p>
+      ) : (
+        testimonials.map((t, idx) => (
+          <div
+            key={t._id}
+            className="bg-gradient-to-br from-green-50 to-white
+                       rounded-xl p-8 border border-green-200
+                       shadow-lg hover:shadow-xl transition
+                       transform hover:-translate-y-1
+                       slide-in card-3d interactive-card"
+            style={{ animationDelay: `${idx * 0.1}s` }}
+            onMouseEnter={() => setHoveredCardIdx(idx + 10)}
+            onMouseLeave={() => setHoveredCardIdx(null)}
+          >
+            {/* ⭐ STARS */}
+            <div className="flex gap-1 mb-6">
+              {[...Array(5)].map((_, i) => (
+                <Star
+                  key={i}
+                  className={`w-5 h-5 transition-transform duration-300
+                    ${
+                      i < t.rating
+                        ? "fill-yellow-400 text-yellow-400"
+                        : "text-gray-300"
+                    }
+                    ${hoveredCardIdx === idx + 10 ? "scale-125" : ""}`}
+                />
+              ))}
+            </div>
+
+            <p className="text-gray-700 mb-6 italic">
+              "{t.comment}"
+            </p>
+
+            <p className="font-bold text-gray-900">
+              {t.profileId?.full_name || "Verified Customer"}
+            </p>
+
+            <p className="text-green-600 text-sm">
+              Verified Customer
+            </p>
           </div>
-        </div>
-      </section>
+        ))
+      )}
+    </div>
+  </div>
+</section>
 
       {/* FOOTER */}
       <footer className="bg-white py-8 px-6">

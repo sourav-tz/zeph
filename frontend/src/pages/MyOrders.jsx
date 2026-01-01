@@ -21,6 +21,13 @@ export default function MyOrders({ userId }) {
   const [customReason, setCustomReason] = useState("");
   const [cancelling, setCancelling] = useState(false);
 
+  // ⭐ REVIEW STATES (NEW)
+  const [showReviewPopup, setShowReviewPopup] = useState(false);
+  const [reviewOrder, setReviewOrder] = useState(null);
+  const [rating, setRating] = useState(5);
+  const [comment, setComment] = useState("");
+  const [submittingReview, setSubmittingReview] = useState(false);
+
   const loadOrders = async () => {
     if (!userId) return;
     try {
@@ -67,23 +74,45 @@ export default function MyOrders({ userId }) {
     }
   };
 
+  // ⭐ SUBMIT REVIEW (NEW)
+  const submitReview = async () => {
+    if (!reviewOrder) return;
+
+    try {
+      setSubmittingReview(true);
+
+      await fetch(`${API_URL}/api/reviews`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          userId,
+          orderId: reviewOrder._id,
+          productId: reviewOrder.items[0].product,
+          rating,
+          comment,
+        }),
+      });
+
+      setShowReviewPopup(false);
+      setRating(5);
+      setComment("");
+      loadOrders(); // refresh -> isReviewed true
+    } catch (err) {
+      console.error("Review submit failed", err);
+      alert("Failed to submit review");
+    } finally {
+      setSubmittingReview(false);
+    }
+  };
+
   if (!userId)
-    return (
-      <p className="p-10 text-center text-gray-500">
-        Please login
-      </p>
-    );
+    return <p className="p-10 text-center text-gray-500">Please login</p>;
 
   if (loading)
-    return (
-      <p className="p-10 text-center text-gray-500">
-        Loading orders…
-      </p>
-    );
+    return <p className="p-10 text-center text-gray-500">Loading orders…</p>;
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-green-50 via-white to-white">
-
       {/* ===== HEADER ===== */}
       <header className="sticky top-0 z-40 bg-green-700 shadow-lg">
         <div className="max-w-6xl mx-auto px-6 py-4 flex items-center gap-3 text-white">
@@ -103,18 +132,12 @@ export default function MyOrders({ userId }) {
 
       {/* ===== CONTENT ===== */}
       <div className="max-w-6xl mx-auto p-6">
-
-        {/* ===== EMPTY STATE ===== */}
         {orders.length === 0 ? (
           <div className="flex justify-center items-center py-24">
             <div
-              className="w-full max-w-3xl h-64 sm:h-80
-                         rounded-[32px] border
-                         bg-center bg-no-repeat bg-contain
-                         opacity-30"
-              style={{
-                backgroundImage: "url('/logo.png')",
-              }}
+              className="w-full max-w-3xl h-64 sm:h-80 rounded-[32px] border
+                         bg-center bg-no-repeat bg-contain opacity-30"
+              style={{ backgroundImage: "url('/logo.png')" }}
             >
               <div className="w-full h-full flex items-center justify-center">
                 <p className="text-gray-500 text-lg font-medium">
@@ -136,9 +159,7 @@ export default function MyOrders({ userId }) {
                                 flex justify-between
                                 text-xs text-gray-500">
                   <span>Order · {o._id}</span>
-                  <span>
-                    {new Date(o.createdAt).toLocaleString()}
-                  </span>
+                  <span>{new Date(o.createdAt).toLocaleString()}</span>
                 </div>
 
                 <div className="p-6 space-y-6">
@@ -196,18 +217,32 @@ export default function MyOrders({ userId }) {
                       Total · ₹{o.total}
                     </div>
 
-                    {o.status !== "CANCELLED" &&
-                      o.status !== "DELIVERED" && (
+                    <div className="flex gap-3">
+                      {o.status === "DELIVERED" && !o.isReviewed && (
                         <button
-                          onClick={() => openCancel(o._id)}
+                          onClick={() => {
+                            setReviewOrder(o);
+                            setShowReviewPopup(true);
+                          }}
                           className="px-6 py-2 rounded-xl
-                                     border border-red-500
-                                     text-red-600 text-sm
-                                     hover:bg-red-50 transition"
+                                     bg-green-700 text-white text-sm"
                         >
-                          Cancel Order
+                          Leave Review ⭐
                         </button>
                       )}
+
+                      {o.status !== "CANCELLED" &&
+                        o.status !== "DELIVERED" && (
+                          <button
+                            onClick={() => openCancel(o._id)}
+                            className="px-6 py-2 rounded-xl
+                                       border border-red-500
+                                       text-red-600 text-sm"
+                          >
+                            Cancel Order
+                          </button>
+                        )}
+                    </div>
                   </div>
                 </div>
               </div>
@@ -216,7 +251,7 @@ export default function MyOrders({ userId }) {
         )}
       </div>
 
-      {/* ===== CANCEL MODAL ===== */}
+      {/* ===== CANCEL MODAL (UNCHANGED) ===== */}
       {showCancelPopup && (
         <div
           className="fixed inset-0 bg-black/40 z-50
@@ -272,6 +307,56 @@ export default function MyOrders({ userId }) {
                          disabled:opacity-50"
             >
               {cancelling ? "Cancelling..." : "Confirm Cancel"}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* ===== REVIEW POPUP (NEW) ===== */}
+      {showReviewPopup && (
+        <div
+          className="fixed inset-0 bg-black/40 z-50
+                     flex items-center justify-center"
+          onClick={() => setShowReviewPopup(false)}
+        >
+          <div
+            className="bg-white rounded-[28px]
+                       w-full max-w-md p-6 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h3 className="text-lg font-semibold mb-3">
+              Rate your experience
+            </h3>
+
+            <div className="flex gap-2 mb-4">
+              {[1,2,3,4,5].map(i => (
+                <span
+                  key={i}
+                  onClick={() => setRating(i)}
+                  className={`cursor-pointer text-3xl
+                    ${i <= rating ? "text-yellow-400" : "text-gray-300"}`}
+                >
+                  ★
+                </span>
+              ))}
+            </div>
+
+            <textarea
+              rows={3}
+              className="w-full border rounded-xl p-3 mb-4"
+              placeholder="Write your review..."
+              value={comment}
+              onChange={(e) => setComment(e.target.value)}
+            />
+
+            <button
+              onClick={submitReview}
+              disabled={submittingReview}
+              className="w-full bg-green-700 text-white
+                         py-2 rounded-xl
+                         disabled:opacity-50"
+            >
+              {submittingReview ? "Submitting..." : "Submit Review"}
             </button>
           </div>
         </div>
