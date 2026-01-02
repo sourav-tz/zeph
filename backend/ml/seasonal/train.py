@@ -1,22 +1,24 @@
 import pandas as pd
-from sklearn.preprocessing import LabelEncoder
+import numpy as np
 from sklearn.linear_model import LinearRegression
+from sklearn.pipeline import Pipeline
+from sklearn.preprocessing import PolynomialFeatures
 import pickle
 import os
 
 # =========================
-# Absolute paths (safe)
+# CONFIG
 # =========================
+BASE_YEAR_PRICE = 1500  # ₹ per quintal (2011–12 wheat price)
+
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DATA_PATH = os.path.join(BASE_DIR, "data", "seasonal_prices.csv")
-MODEL_PATH = os.path.join(BASE_DIR, "..", "models", "seasonal_price_model.pkl")
+MODEL_PATH = os.path.join(BASE_DIR, "..", "models", "wheat_price_model.pkl")
 
 # =========================
 # Load CSV
 # =========================
 df = pd.read_csv(DATA_PATH)
-
-# First column = item name
 df.rename(columns={df.columns[0]: "item"}, inplace=True)
 
 month_map = {
@@ -28,47 +30,47 @@ month_map = {
 records = []
 
 # =========================
-# Wide → Long (skip NaN)
+# Wide → Long
 # =========================
 for _, row in df.iterrows():
-    item = row["item"]
-
     for col in df.columns[1:]:
-        price = row[col]
-
-        if pd.isna(price):
+        if pd.isna(row[col]):
             continue
 
-        month_name = col[:3]
-        if month_name not in month_map:
-            continue
+        month = month_map[col[:3]]
+        wpi_index = row[col]
 
-        month = month_map[month_name]
-        records.append([item, month, price])
+        # 🔥 INDEX → ACTUAL PRICE
+        actual_price = (BASE_YEAR_PRICE * wpi_index) / 100
+
+        records.append([month, actual_price])
+
+data = pd.DataFrame(records, columns=["month", "price"])
 
 # =========================
-# Create DataFrame
+# Cyclic month encoding
 # =========================
-data = pd.DataFrame(records, columns=["item", "month", "price"])
+data["month_sin"] = np.sin(2 * np.pi * data["month"] / 12)
+data["month_cos"] = np.cos(2 * np.pi * data["month"] / 12)
 
-le = LabelEncoder()
-data["item_encoded"] = le.fit_transform(data["item"])
-
-X = data[["item_encoded", "month"]]
+X = data[["month_sin", "month_cos"]]
 y = data["price"]
 
 # =========================
-# Train model
+# Model (Polynomial Regression)
 # =========================
-model = LinearRegression()
+model = Pipeline([
+    ("poly", PolynomialFeatures(degree=2)),
+    ("lr", LinearRegression())
+])
+
 model.fit(X, y)
 
 # =========================
-# Save model (SAFE)
+# Save model
 # =========================
 os.makedirs(os.path.dirname(MODEL_PATH), exist_ok=True)
-
 with open(MODEL_PATH, "wb") as f:
-    pickle.dump((model, le), f)
+    pickle.dump(model, f)
 
-print("✅ Seasonal price model trained & saved")
+print("✅ Wheat ACTUAL PRICE prediction model trained & saved")

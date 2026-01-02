@@ -24,10 +24,8 @@ export default function GoogleSuccess({ onAuthSuccess }) {
   }, [navigate, params]);
 
   return (
-    <div className="min-h-screen flex items-center justify-center">
-      <p className="text-gray-600 text-lg">
-        Signing you in with Google...
-      </p>
-    </div>
+    <div className="min-h-screen flex flex-col items-center justify-center gap-4 bg-white">
+  <div className="w-10 h-10 border-4 border-green-500 border-t-transparent rounded-full animate-spin" />
+</div>
   );
 }

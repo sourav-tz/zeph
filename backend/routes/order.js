@@ -17,7 +17,7 @@ router.post("/", async (req, res) => {
       return res.status(400).json({ error: "Missing data" });
     }
 
-    // ✅ profile snapshot
+    // profile snapshot
     const profile = await Profile.findOne({ userId });
     if (!profile) {
       return res.status(400).json({ error: "Profile not found" });
@@ -52,8 +52,10 @@ router.post("/", async (req, res) => {
     });
 
     await CartItem.deleteMany({ userId });
+
     res.status(201).json(order);
   } catch (err) {
+    console.error(err);
     res.status(500).json({ error: "Server error" });
   }
 });
@@ -64,8 +66,12 @@ router.post("/", async (req, res) => {
 router.get("/user/:userId", async (req, res) => {
   try {
     const orders = await Order.find({ user: req.params.userId })
-      .populate("items.product", "name image_url price")
+      .populate(
+        "items.product",
+        "name image_url price category"
+      )
       .sort({ createdAt: -1 });
+
     res.json(orders);
   } catch {
     res.status(500).json({ error: "Server error" });
@@ -73,13 +79,17 @@ router.get("/user/:userId", async (req, res) => {
 });
 
 /* ======================================
-   SELLER ORDERS
+   SELLER ORDERS  ✅ FIXED
 ====================================== */
 router.get("/seller/:sellerId", async (req, res) => {
   try {
     const orders = await Order.find()
-      .populate("items.product", "name image_url price stock")
+      .populate(
+        "items.product",
+        "name image_url price stock category" // 🔥 category added
+      )
       .sort({ createdAt: -1 });
+
     res.json(orders);
   } catch {
     res.status(500).json({ error: "Server error" });
@@ -87,7 +97,7 @@ router.get("/seller/:sellerId", async (req, res) => {
 });
 
 /* ======================================
-   STATUS UPDATE (NO CONFIRMED)
+   STATUS UPDATE
 ====================================== */
 router.put("/:orderId/status", async (req, res) => {
   try {

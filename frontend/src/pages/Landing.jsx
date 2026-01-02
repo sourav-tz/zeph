@@ -397,7 +397,7 @@ const handleSeasonalSubmit = async (e) => {
     {/* header */}
     <div className="mb-3">
       <h3 className="text-lg font-semibold text-gray-900">
-        Vegetables Price Prediction
+        Price Prediction
       </h3>
       <p className="text-[11px] text-gray-600">
         Based On Historical Seasonal Trends
@@ -569,7 +569,7 @@ const handleSeasonalSubmit = async (e) => {
               {
                 title: "Fresh Vegetables",
                 desc: "Organic and locally grown vegetables",
-                price: "From ¥200",
+                price: "From ₹200",
                 icon: Leaf,
                 color: "from-green-100 to-green-200",
                 iconColor: "text-green-600",
@@ -577,7 +577,7 @@ const handleSeasonalSubmit = async (e) => {
               {
                 title: "Seasonal Fruits",
                 desc: "Handpicked ripe fruits from our orchards",
-                price: "From ¥100",
+                price: "From ₹100",
                 icon: Apple,
                 color: "from-orange-100 to-orange-200",
                 iconColor: "text-orange-600",
@@ -585,7 +585,7 @@ const handleSeasonalSubmit = async (e) => {
               {
                 title: "Farm Products",
                 desc: "Eggs, honey, and other premium farm goods",
-                price: "From ¥30",
+                price: "From ₹30",
                 icon: Award,
                 color: "from-amber-100 to-amber-200",
                 iconColor: "text-amber-600",

@@ -1,10 +1,14 @@
 import { useEffect, useState } from "react";
+import SellerAnalytics from "./SellerAnalyticsPage";
+import { useNavigate } from "react-router-dom";
+
 import {
   PackageCheck,
   MapPin,
   Phone,
   User,
   Mail,
+  BarChart3 
 } from "lucide-react";
 
 const API_URL = import.meta.env.VITE_API_URL;
@@ -12,6 +16,9 @@ const API_URL = import.meta.env.VITE_API_URL;
 export default function SellerOrders({ userId }) {
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [showAnalytics, setShowAnalytics] = useState(false);
+  const navigate = useNavigate();
+  
 
   const loadOrders = async () => {
     try {
@@ -62,16 +69,43 @@ export default function SellerOrders({ userId }) {
     <div className="min-h-screen bg-gray-50">
 
       {/* ===== HEADER ===== */}
-      <header className="sticky top-0 z-40 h-16 bg-green-700 shadow-md">
-        <div className="h-full px-6 flex items-center gap-3 text-white">
-          <div className="w-9 h-9 rounded-lg bg-white/20 flex items-center justify-center">
-            <PackageCheck className="w-5 h-5" />
-          </div>
-          <h1 className="text-xl font-semibold tracking-wide">
-            Orders Dashboard
-          </h1>
-        </div>
-      </header>
+      {/* ===== HEADER ===== */}
+<header className="sticky top-0 z-40 h-16 bg-green-700 shadow-md">
+  <div className="h-full max-w-6xl mx-auto px-6 flex items-center justify-between">
+
+    {/* LEFT: Title */}
+    <div className="flex items-center gap-3 text-white">
+      <div className="w-9 h-9 rounded-lg bg-white/20 flex items-center justify-center">
+        <PackageCheck className="w-5 h-5" />
+      </div>
+      <h1 className="text-xl font-semibold tracking-wide">
+        Orders Dashboard
+      </h1>
+    </div>
+
+    {/* RIGHT: Analytics Button */}
+    <button
+  onClick={() => navigate("/seller-analytics")}
+  className="
+    flex items-center gap-2
+    px-5 py-2
+    rounded-full
+    bg-white
+    text-sm font-semibold
+    shadow-md
+
+    transform
+    transition-transform duration-400 ease-out
+    hover:scale-105
+    active:scale-95
+  "
+>
+  <BarChart3 className="w-4 h-4" />
+  Analytics
+</button>
+
+  </div>
+</header>
 
       {/* ===== CONTENT ===== */}
       <div className="max-w-5xl mx-auto p-6 space-y-8">
@@ -191,6 +225,7 @@ export default function SellerOrders({ userId }) {
           ))
         )}
       </div>
+      
     </div>
   );
 }
