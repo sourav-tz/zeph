@@ -1,5 +1,5 @@
 import { useState, useRef } from "react";
-import { Mail, Lock } from "lucide-react";
+import { Mail, Eye, EyeOff } from "lucide-react";
 
 export function Auth({ onAuthSuccess }) {
   const [mode, setMode] = useState("login"); // login | signup
@@ -131,7 +131,7 @@ export function Auth({ onAuthSuccess }) {
         {mode === "signup" && (
           <form onSubmit={handleSignup} className="space-y-5">
             <Input icon={<Mail />} value={email} setValue={setEmail} placeholder="Email address" />
-            <Input icon={<Lock />} value={password} setValue={setPassword} placeholder="Password" type="password" />
+            <PasswordInput value={password} setValue={setPassword} />
 
             {error && <ErrorBox text={error} />}
 
@@ -145,7 +145,7 @@ export function Auth({ onAuthSuccess }) {
         {mode === "login" && step === "send" && (
           <form onSubmit={handleSendOtp} className="space-y-5">
             <Input icon={<Mail />} value={email} setValue={setEmail} placeholder="Email address" />
-            <Input icon={<Lock />} value={password} setValue={setPassword} placeholder="Password" type="password" />
+            <PasswordInput value={password} setValue={setPassword} />
 
             {error && <ErrorBox text={error} />}
 
@@ -153,14 +153,12 @@ export function Auth({ onAuthSuccess }) {
               {loading ? "Sending OTP..." : "Send OTP"}
             </button>
 
-            {/* --- OR --- */}
             <div className="flex items-center gap-3 my-2">
               <div className="flex-1 h-px bg-gray-200" />
               <span className="text-xs text-gray-400">OR</span>
               <div className="flex-1 h-px bg-gray-200" />
             </div>
 
-            {/* GOOGLE LOGIN */}
             <button
               type="button"
               onClick={handleGoogleLogin}
@@ -202,18 +200,9 @@ export function Auth({ onAuthSuccess }) {
             <button className={primaryBtn}>
               {loading ? "Verifying..." : "Verify & Login"}
             </button>
-
-            <button
-              type="button"
-              onClick={() => setStep("send")}
-              className={primaryBtn}
-            >
-              Change Email
-            </button>
           </form>
         )}
 
-        {/* ================= TOGGLE ================= */}
         <p className="text-center text-gray-600 mt-6 text-sm">
           {mode === "signup" ? "Already have an account?" : "New here?"}
           <button
@@ -248,12 +237,40 @@ const Input = ({ icon, value, setValue, placeholder, type = "text" }) => (
   </div>
 );
 
+/* 🔐 PASSWORD INPUT — EYE ON LEFT, NO LOCK */
+const PasswordInput = ({ value, setValue }) => {
+  const [show, setShow] = useState(false);
+
+  return (
+    <div className="flex items-center gap-3 border-2 border-gray-300 p-4 rounded-2xl bg-gray-50 focus-within:border-green-500 transition">
+      
+      {/* 👁️ EYE ICON (LEFT SIDE) */}
+      <button
+        type="button"
+        onClick={() => setShow(!show)}
+        className="text-gray-500"
+      >
+        {show ? <EyeOff size={20} /> : <Eye size={20} />}
+      </button>
+
+      {/* PASSWORD INPUT */}
+      <input
+        className="flex-1 bg-transparent outline-none text-sm"
+        type={show ? "text" : "password"}
+        placeholder="Password"
+        value={value}
+        onChange={(e) => setValue(e.target.value)}
+        required
+      />
+    </div>
+  );
+};
+
 const ErrorBox = ({ text }) => (
   <p className="bg-red-100 text-red-700 border border-red-300 p-3 rounded-lg text-sm text-center">
     {text}
   </p>
 );
 
-/* 🔥 ONE CONSISTENT BUTTON STYLE */
 const primaryBtn =
   "w-full py-3 rounded-2xl bg-green-600 hover:bg-green-700 text-white font-semibold text-base shadow-lg transition";

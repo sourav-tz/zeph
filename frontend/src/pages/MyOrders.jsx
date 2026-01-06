@@ -185,7 +185,7 @@ const [showThanksPopup, setShowThanksPopup] = useState(false);
                 <div className="px-6 py-3 bg-gray-50
                                 flex justify-between
                                 text-xs text-gray-500">
-                  <span>Order · {o._id}</span>
+                  <span>Order ID: {o._id}</span>
                   <span>{new Date(o.createdAt).toLocaleString()}</span>
                 </div>
 
@@ -197,7 +197,7 @@ const [showThanksPopup, setShowThanksPopup] = useState(false);
                       {o.status}
                     </span>
                     <span className="text-sm text-gray-600">
-                      Payment · <b>{o.paymentMethod}</b>
+                      Payment : <b>{o.paymentMethod}</b>
                     </span>
                   </div>
 
@@ -221,7 +221,7 @@ const [showThanksPopup, setShowThanksPopup] = useState(false);
                             {it.product?.name}
                           </p>
                           <p className="text-xs text-gray-500 mt-1">
-                            Quantity · {it.quantity}
+                            Quantity : {it.quantity}
                           </p>
                         </div>
 
@@ -230,7 +230,7 @@ const [showThanksPopup, setShowThanksPopup] = useState(false);
                             ₹{it.price * it.quantity}
                           </p>
                           <p className="text-xs text-gray-400">
-                            ₹{it.price} each
+                            ₹{it.price}
                           </p>
                         </div>
                       </div>
@@ -241,7 +241,7 @@ const [showThanksPopup, setShowThanksPopup] = useState(false);
                                   sm:items-center sm:justify-between
                                   gap-4 pt-4 border-t">
                     <div className="text-xl font-bold text-green-800">
-                      Total · ₹{o.total}
+                      Total : ₹{o.total}
                     </div>
 
                     <div className="flex gap-3">
@@ -254,7 +254,7 @@ const [showThanksPopup, setShowThanksPopup] = useState(false);
                           className="px-6 py-2 rounded-xl
                                      bg-green-700 text-white text-sm"
                         >
-                          Leave Review ⭐
+                          Review ⭐
                         </button>
                       )}
 

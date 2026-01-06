@@ -23,6 +23,9 @@ export function Products({ userId }) {
   const [showCartDrawer, setShowCartDrawer] = useState(false);
   const [profile, setProfile] = useState(null);
 
+  // Order success popup
+  const [orderSuccessPopup, setOrderSuccessPopup] = useState(false);
+
   // Quantity popup
   const [showQtyPopup, setShowQtyPopup] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState(null);
@@ -37,23 +40,38 @@ export function Products({ userId }) {
   const [orderLoading, setOrderLoading] = useState(false);
 
   // PRODUCT MODAL
-const [showProductModal, setShowProductModal] = useState(false);
-const [activeProduct, setActiveProduct] = useState(null);
+  const [showProductModal, setShowProductModal] = useState(false);
+  const [activeProduct, setActiveProduct] = useState(null);
 
   const API_URL = import.meta.env.VITE_API_URL;
   const navigate = useNavigate();
 
   /* ================= LOGO ANIMATION ================= */
   const animations = `
-    @keyframes float-rotate {
-      0% { transform: translateY(0) rotateZ(0); }
-      50% { transform: translateY(-8px) rotateZ(4deg); }
-      100% { transform: translateY(0) rotateZ(0); }
+  @keyframes float-rotate {
+    0% { transform: translateY(0) rotateZ(0); }
+    50% { transform: translateY(-8px) rotateZ(4deg); }
+    100% { transform: translateY(0) rotateZ(0); }
+  }
+  .float-rotate {
+    animation: float-rotate 4s ease-in-out infinite;
+  }
+
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+      transform: translate(-50%, -10px);
     }
-    .float-rotate {
-      animation: float-rotate 4s ease-in-out infinite;
+    to {
+      opacity: 1;
+      transform: translate(-50%, 0);
     }
-  `;
+  }
+
+  .animate-fade-in {
+    animation: fade-in 0.3s ease-out;
+  }
+`;
 
   /* ================= FETCH ================= */
   const fetchProducts = async () => {
@@ -96,16 +114,16 @@ const [activeProduct, setActiveProduct] = useState(null);
   }, [showCartDrawer]);
 
   useEffect(() => {
-  if (showProductModal) {
-    document.body.style.overflow = "hidden";
-  } else {
-    document.body.style.overflow = "";
-  }
+    if (showProductModal) {
+      document.body.style.overflow = "hidden";
+    } else {
+      document.body.style.overflow = "";
+    }
 
-  return () => {
-    document.body.style.overflow = "";
-  };
-}, [showProductModal]);
+    return () => {
+      document.body.style.overflow = "";
+    };
+  }, [showProductModal]);
 
   /* ================= HELPERS ================= */
   const isInCart = (id) =>
@@ -235,7 +253,15 @@ const [activeProduct, setActiveProduct] = useState(null);
 
       setShowOrderPopup(false);
       setShowCartDrawer(false);
-      alert("Order placed successfully!");
+      // alert("Order placed successfully!");
+
+      //  show success popup
+      setOrderSuccessPopup(true);
+
+      //  2.5 sec পরে auto hide
+      setTimeout(() => {
+        setOrderSuccessPopup(false);
+      }, 2500);
       // optional: navigate to my-orders
       // navigate("/my-orders");
     } finally {
@@ -257,6 +283,19 @@ const [activeProduct, setActiveProduct] = useState(null);
   return (
     <div className="min-h-screen bg-gray-50 relative">
       <style>{animations}</style>
+
+      {/* ORDER SUCCESS POPUP */}
+{orderSuccessPopup && (
+  <div className="fixed top-24 left-1/2 -translate-x-1/2 z-[300]
+                  bg-white px-6 py-4 rounded-2xl shadow-2xl
+                  flex items-center gap-3
+                  animate-fade-in">
+    <div className="w-3 h-3 rounded-full bg-green-600 animate-pulse" />
+    <p className="font-semibold text-green-700">
+      Order placed successfully!
+    </p>
+  </div>
+)}
 
       {/* Already added popup */}
       {alreadyAddedPopup && (
@@ -525,10 +564,10 @@ const [activeProduct, setActiveProduct] = useState(null);
         </div>
 
         {loading ? (
-  <div className="flex items-center justify-center h-[60vh]">
-    <div className="w-10 h-10 border-4 border-green-500 border-t-transparent rounded-full animate-spin" />
-  </div>
-) : (
+          <div className="flex items-center justify-center h-[60vh]">
+            <div className="w-10 h-10 border-4 border-green-500 border-t-transparent rounded-full animate-spin" />
+          </div>
+        ) : (
           <div className="grid gap-6 grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4">
             {filteredProducts.map((product) => {
               const added = isInCart(product._id);
@@ -558,37 +597,36 @@ const [activeProduct, setActiveProduct] = useState(null);
                     </div>
 
                     <div className="grid grid-cols-2 gap-3 mt-4">
-  <button
-    onClick={(e) => {
-      e.stopPropagation(); // 🔥 VERY IMPORTANT
-      if (added) {
-        setAlreadyAddedPopup(true);
-        setTimeout(() => setAlreadyAddedPopup(false), 2000);
-        return;
-      }
-      setSelectedProduct(product);
-      setQty(1);
-      setShowQtyPopup(true);
-    }}
-    className={`py-2 rounded-xl text-white ${
-      added
-        ? "bg-gray-400 opacity-60"
-        : "bg-green-700"
-    }`}
-  >
-    Add to Cart
-  </button>
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation(); // 🔥 VERY IMPORTANT
+                          if (added) {
+                            setAlreadyAddedPopup(true);
+                            setTimeout(() => setAlreadyAddedPopup(false), 2000);
+                            return;
+                          }
+                          setSelectedProduct(product);
+                          setQty(1);
+                          setShowQtyPopup(true);
+                        }}
+                        className={`py-2 rounded-xl text-white ${added
+                            ? "bg-gray-400 opacity-60"
+                            : "bg-green-700"
+                          }`}
+                      >
+                        Add to Cart
+                      </button>
 
-  <button
-    onClick={(e) => {
-      e.stopPropagation(); // 🔥 VERY IMPORTANT
-      openBuyNowOrderPopup(product);
-    }}
-    className="py-2 rounded-xl border border-green-700 text-green-700"
-  >
-    Buy Now
-  </button>
-</div>
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation(); // 🔥 VERY IMPORTANT
+                          openBuyNowOrderPopup(product);
+                        }}
+                        className="py-2 rounded-xl border border-green-700 text-green-700"
+                      >
+                        Buy Now
+                      </button>
+                    </div>
                   </div>
                 </div>
               );
@@ -597,32 +635,32 @@ const [activeProduct, setActiveProduct] = useState(null);
         )}
       </div>
       {showProductModal && activeProduct && (
-  <div className="fixed inset-0 z-[300] flex justify-center pt-28 md:pt-24">
+        <div className="fixed inset-0 z-[300] flex justify-center pt-28 md:pt-24">
 
-    {/* DARK OVERLAY */}
-    <div
-      className="absolute inset-0 bg-black/50"
-      onClick={() => setShowProductModal(false)}
-    />
+          {/* DARK OVERLAY */}
+          <div
+            className="absolute inset-0 bg-black/50"
+            onClick={() => setShowProductModal(false)}
+          />
 
-    {/* MODAL */}
-    <div
-      className="
+          {/* MODAL */}
+          <div
+            className="
         relative bg-white w-[95%] max-w-5xl
         h-[85vh] md:h-[80vh]
         overflow-y-auto
         rounded-3xl shadow-2xl
         p-6 md:p-10
       "
-      onClick={(e) => e.stopPropagation()}
-    >
+            onClick={(e) => e.stopPropagation()}
+          >
 
-      {/* CLOSE */}
-      {/* STICKY CLOSE BUTTON */}
-<div className="sticky top-4 z-[50] flex justify-end pointer-events-none">
-  <button
-    onClick={() => setShowProductModal(false)}
-    className="
+            {/* CLOSE */}
+            {/* STICKY CLOSE BUTTON */}
+            <div className="sticky top-4 z-[50] flex justify-end pointer-events-none">
+              <button
+                onClick={() => setShowProductModal(false)}
+                className="
       pointer-events-auto
       w-10 h-10
       flex items-center justify-center
@@ -632,79 +670,79 @@ const [activeProduct, setActiveProduct] = useState(null);
       hover:bg-black/50
       transition
     "
-  >
-    <X size={22} />
-  </button>
-</div>
+              >
+                <X size={22} />
+              </button>
+            </div>
 
-      {/* PRODUCT CONTENT */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
+            {/* PRODUCT CONTENT */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
 
-        {/* IMAGE */}
-        <img
-          src={activeProduct.image_url}
-          className="
+              {/* IMAGE */}
+              <img
+                src={activeProduct.image_url}
+                className="
             w-full
             max-h-[300px] md:max-h-[450px]
             object-cover
             rounded-2xl
           "
-        />
+              />
 
-        {/* DETAILS */}
-        <div>
-          <h2 className="text-3xl font-bold">
-            {activeProduct.name}
-          </h2>
+              {/* DETAILS */}
+              <div>
+                <h2 className="text-3xl font-bold">
+                  {activeProduct.name}
+                </h2>
 
-          <p className="text-green-700 text-xl font-semibold mt-2">
-            ₹{activeProduct.price}
-          </p>
+                <p className="text-green-700 text-xl font-semibold mt-2">
+                  ₹{activeProduct.price}
+                </p>
 
-          <p className="text-gray-600 mt-4 leading-relaxed">
-            {activeProduct.description}
-          </p>
+                <p className="text-gray-600 mt-4 leading-relaxed">
+                  {activeProduct.description}
+                </p>
 
-          {/* ACTIONS */}
-          <div className="flex flex-col sm:flex-row gap-4 mt-6">
-            <button
-              onClick={() => {
-                setSelectedProduct(activeProduct);
-                setQty(1);
-                setShowQtyPopup(true);
-              }}
-              className="
+                {/* ACTIONS */}
+                <div className="flex flex-col sm:flex-row gap-4 mt-6">
+                  <button
+                    onClick={() => {
+                      setSelectedProduct(activeProduct);
+                      setQty(1);
+                      setShowQtyPopup(true);
+                    }}
+                    className="
                 bg-green-700 text-white
                 px-6 py-3 rounded-xl
                 hover:bg-green-800 transition
               "
-            >
-              Add to Cart
-            </button>
+                  >
+                    Add to Cart
+                  </button>
 
-            <button
-              onClick={() => openBuyNowOrderPopup(activeProduct)}
-              className="
+                  <button
+                    onClick={() => openBuyNowOrderPopup(activeProduct)}
+                    className="
                 border border-green-700
                 text-green-700
                 px-6 py-3 rounded-xl
                 hover:bg-green-50 transition
               "
-            >
-              Buy Now
-            </button>
+                  >
+                    Buy Now
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            {/* REVIEWS SECTION */}
+            <div className="mt-10 pt-6">
+              <ProductReviews productId={activeProduct._id} />
+            </div>
+
           </div>
         </div>
-      </div>
-
-      {/* REVIEWS SECTION */}
-      <div className="mt-10 pt-6">
-        <ProductReviews productId={activeProduct._id} />
-      </div>
-
-    </div>
-  </div>
-)}
+      )}
     </div>
   );
 }

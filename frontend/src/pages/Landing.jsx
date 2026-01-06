@@ -694,7 +694,7 @@ const handleSeasonalSubmit = async (e) => {
       <footer className="bg-white py-8 px-6">
         <div className="max-w-6xl mx-auto text-center">
           <p className="text-gray-600 text-sm">
-            © 2025 Zeph. All rights reserved & love from Sourav Oz 🦚
+            © 2026 Zeph. All rights reserved & love from Sourav Oz 🦚
           </p>
         </div>
       </footer>
