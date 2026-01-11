@@ -48,9 +48,9 @@ function GoogleSuccess({ onAuthSuccess }) {
   }, [navigate, onAuthSuccess, params]);
 
   return (
-    <div className="min-h-screen flex items-center justify-center text-gray-600 text-lg">
-      Signing you in with Google...
-    </div>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-white">
+  <div className="w-10 h-10 border-4 border-green-500 border-t-transparent rounded-full animate-spin" />
+</div>
   );
 }
 

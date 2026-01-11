@@ -15,6 +15,8 @@ import { Link, useNavigate } from "react-router-dom";
 import ProductReviews from "./ProductReviews";
 
 export function Products({ userId }) {
+  // Add address required popup
+const [showAddressPopup, setShowAddressPopup] = useState(false);
   const [products, setProducts] = useState([]);
   const [cart, setCart] = useState([]);
   const [searchTerm, setSearchTerm] = useState("");
@@ -71,6 +73,13 @@ export function Products({ userId }) {
   .animate-fade-in {
     animation: fade-in 0.3s ease-out;
   }
+
+  .zeph-green-outline {
+  color: white;
+  -webkit-text-stroke: 1.5px #22c55e;
+  text-stroke: 1.5px #22c55e;
+  text-shadow: 0 0 2px rgba(34,197,94,0.35);
+}
 `;
 
   /* ================= FETCH ================= */
@@ -178,9 +187,9 @@ export function Products({ userId }) {
   /* ================= ORDER HELPERS ================= */
   const openCartOrderPopup = () => {
     if (!profile?.address) {
-      alert("Please add address in profile first.");
-      return;
-    }
+  setShowAddressPopup(true);
+  return;
+}
     if (!cart.length) return;
     setOrderMode("cart");
     setShowOrderPopup(true);
@@ -188,9 +197,9 @@ export function Products({ userId }) {
 
   const openBuyNowOrderPopup = (product) => {
     if (!profile?.address) {
-      alert("Please add address in profile first.");
-      return;
-    }
+  setShowAddressPopup(true);
+  return;
+}
     setSelectedProduct(product);
     setQty(1);
     setOrderMode("buy-now");
@@ -348,6 +357,45 @@ export function Products({ userId }) {
         </div>
       )}
 
+      {showAddressPopup && (
+  <div
+    className="fixed inset-0 z-[700] bg-black/40 flex items-center justify-center"
+    onClick={() => setShowAddressPopup(false)}
+  >
+    <div
+      className="bg-white rounded-2xl p-6 w-full max-w-sm shadow-2xl"
+      onClick={(e) => e.stopPropagation()}
+    >
+      <h3 className="text-lg font-semibold mb-2 text-gray-900">
+        Address Required
+      </h3>
+
+      <p className="text-sm text-gray-600 mb-5">
+        Please add your delivery address in profile to place an order.
+      </p>
+
+      <div className="flex gap-3">
+        <button
+          onClick={() => setShowAddressPopup(false)}
+          className="flex-1 py-2 rounded-xl border"
+        >
+          Cancel
+        </button>
+
+        <button
+          onClick={() => {
+            setShowAddressPopup(false);
+            navigate("/profile");
+          }}
+          className="flex-1 py-2 rounded-xl bg-green-700 text-white"
+        >
+          Go to Profile
+        </button>
+      </div>
+    </div>
+  </div>
+)}
+
       {/* ORDER PAYMENT POPUP */}
       {showOrderPopup && (
         <div
@@ -488,7 +536,9 @@ export function Products({ userId }) {
         <div className="h-full flex items-center justify-between">
           <div className="flex items-center gap-3 select-none">
             <img src="/logo.png" className="w-10 h-10 float-rotate" />
-            <h1 className="text-4xl font-bold text-white">Zeph</h1>
+            <h1 className="text-4xl font-bold zeph-green-outline">
+  Zeph
+</h1>
           </div>
 
           <div className="flex items-center gap-4">

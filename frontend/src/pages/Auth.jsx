@@ -1,25 +1,78 @@
 import { useState, useRef } from "react";
-import { Mail, Eye, EyeOff } from "lucide-react";
+import { Mail, Eye, EyeOff, User } from "lucide-react";
 
 export function Auth({ onAuthSuccess }) {
-  const [mode, setMode] = useState("login"); // login | signup
-  const [step, setStep] = useState("send"); // send | otp
+  const [mode, setMode] = useState("login"); // login | signup | changePassword
+  const [step, setStep] = useState("send"); // send | otp | newPassword
 
+  const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmNewPassword, setConfirmNewPassword] = useState("");
   const [otp, setOtp] = useState(Array(6).fill(""));
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [successMsg, setSuccessMsg] = useState("");
 
   const API_URL = import.meta.env.VITE_API_URL;
   const otpRefs = useRef([]);
 
-  /* ================= SEND OTP ================= */
-  const handleSendOtp = async (e) => {
+  /* ================= SIGNUP (Direct - No OTP) ================= */
+  const handleSignup = async (e) => {
     e.preventDefault();
     setLoading(true);
     setError("");
+    setSuccessMsg("");
+
+    if (!fullName.trim()) {
+      setError("Full name is required");
+      setLoading(false);
+      return;
+    }
+
+    if (password !== confirmPassword) {
+      setError("Passwords do not match");
+      setLoading(false);
+      return;
+    }
+
+    if (password.length < 8) {
+      setError("Password must be at least 8 characters");
+      setLoading(false);
+      return;
+    }
+
+    try {
+      const res = await fetch(`${API_URL}/api/auth/signup`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ fullName, email, password }),
+      });
+
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error);
+
+      setSuccessMsg("Account created! Please login.");
+      setMode("login");
+      setFullName("");
+      setPassword("");
+      setConfirmPassword("");
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  /* ================= LOGIN - SEND OTP ================= */
+  const handleLoginSendOtp = async (e) => {
+    e.preventDefault();
+    setLoading(true);
+    setError("");
+    setSuccessMsg("");
 
     try {
       const res = await fetch(`${API_URL}/api/auth/send-otp`, {
@@ -32,6 +85,7 @@ export function Auth({ onAuthSuccess }) {
       if (!res.ok) throw new Error(data.error);
 
       setStep("otp");
+      setSuccessMsg("OTP sent to your email");
       setTimeout(() => otpRefs.current[0]?.focus(), 100);
     } catch (err) {
       setError(err.message);
@@ -40,8 +94,8 @@ export function Auth({ onAuthSuccess }) {
     }
   };
 
-  /* ================= VERIFY OTP ================= */
-  const handleVerifyOtp = async (e) => {
+  /* ================= LOGIN - VERIFY OTP ================= */
+  const handleLoginVerifyOtp = async (e) => {
     e.preventDefault();
     setLoading(true);
     setError("");
@@ -69,25 +123,100 @@ export function Auth({ onAuthSuccess }) {
     }
   };
 
-  /* ================= SIGN UP ================= */
-  const handleSignup = async (e) => {
+  /* ================= CHANGE PASSWORD - SEND OTP ================= */
+  const handleChangePasswordSendOtp = async (e) => {
     e.preventDefault();
     setLoading(true);
     setError("");
+    setSuccessMsg("");
 
     try {
-      const res = await fetch(`${API_URL}/api/auth/signup`, {
+      const res = await fetch(`${API_URL}/api/auth/forgot-password-send-otp`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password }),
+        body: JSON.stringify({ email }),
       });
 
       const data = await res.json();
       if (!res.ok) throw new Error(data.error);
 
+      setStep("otp");
+      setSuccessMsg("OTP sent to your email");
+      setTimeout(() => otpRefs.current[0]?.focus(), 100);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  /* ================= CHANGE PASSWORD - VERIFY OTP ================= */
+  const handleChangePasswordVerifyOtp = async (e) => {
+    e.preventDefault();
+    setLoading(true);
+    setError("");
+
+    try {
+      const res = await fetch(`${API_URL}/api/auth/forgot-password-verify-otp`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email,
+          otp: otp.join(""),
+        }),
+      });
+
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error);
+
+      setStep("newPassword");
+      setSuccessMsg("OTP verified! Set your new password.");
+      setOtp(Array(6).fill(""));
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  /* ================= CHANGE PASSWORD - SET NEW PASSWORD ================= */
+  const handleSetNewPassword = async (e) => {
+    e.preventDefault();
+    setLoading(true);
+    setError("");
+
+    if (newPassword !== confirmNewPassword) {
+      setError("Passwords do not match");
+      setLoading(false);
+      return;
+    }
+
+    if (newPassword.length < 8) {
+      setError("Password must be at least 8 characters");
+      setLoading(false);
+      return;
+    }
+
+    try {
+      const res = await fetch(`${API_URL}/api/auth/reset-password`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email,
+          newPassword,
+        }),
+      });
+
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error);
+
+      setSuccessMsg("Password changed successfully! Please login.");
       setMode("login");
       setStep("send");
-      setError("Account created successfully. Please login.");
+      setEmail("");
+      setPassword("");
+      setNewPassword("");
+      setConfirmNewPassword("");
     } catch (err) {
       setError(err.message);
     } finally {
@@ -117,40 +246,103 @@ export function Auth({ onAuthSuccess }) {
     window.location.href = `${API_URL}/api/auth/google`;
   };
 
+  /* ================= SWITCH MODE ================= */
+  const switchMode = (newMode) => {
+    setMode(newMode);
+    setStep("send");
+    setError("");
+    setSuccessMsg("");
+    setOtp(Array(6).fill(""));
+    setFullName("");
+    setPassword("");
+    setConfirmPassword("");
+    setNewPassword("");
+    setConfirmNewPassword("");
+  };
+
   return (
     <div className="min-h-screen bg-gradient-to-br from-green-50 via-white to-green-50 flex items-center justify-center p-6">
       <div className="bg-white rounded-3xl shadow-2xl p-10 w-full max-w-md">
-
+        
+        {/* ================= TITLE ================= */}
         <h1 className="text-3xl font-bold text-center mb-8 text-gray-800">
-          {mode === "signup"
-            ? "Create Account"
-            : <>Welcome to <span className="text-green-600">Zeph</span></>}
+          {mode === "signup" ? (
+            "Create Account"
+          ) : mode === "changePassword" ? (
+            "Change Password"
+          ) : (
+            <>
+              Welcome to <span className="text-green-600">Zeph</span>
+            </>
+          )}
         </h1>
 
-        {/* ================= SIGN UP ================= */}
+        {/* ================= SIGNUP ================= */}
         {mode === "signup" && (
           <form onSubmit={handleSignup} className="space-y-5">
-            <Input icon={<Mail />} value={email} setValue={setEmail} placeholder="Email address" />
-            <PasswordInput value={password} setValue={setPassword} />
+            <Input
+              icon={<User />}
+              value={fullName}
+              setValue={setFullName}
+              placeholder="Full Name"
+            />
+            <Input
+              icon={<Mail />}
+              value={email}
+              setValue={setEmail}
+              placeholder="Email address"
+              type="email"
+            />
+            <PasswordInput
+              value={password}
+              setValue={setPassword}
+              placeholder="Password"
+            />
+            <PasswordInput
+              value={confirmPassword}
+              setValue={setConfirmPassword}
+              placeholder="Confirm Password"
+            />
 
             {error && <ErrorBox text={error} />}
+            {successMsg && <SuccessBox text={successMsg} />}
 
-            <button className={primaryBtn}>
-              {loading ? "Creating account..." : "Create Account"}
+            <button type="submit" disabled={loading} className={primaryBtn}>
+              {loading ? "Creating Account..." : "Create Account"}
             </button>
           </form>
         )}
 
-        {/* ================= SEND OTP ================= */}
+        {/* ================= LOGIN - SEND OTP ================= */}
         {mode === "login" && step === "send" && (
-          <form onSubmit={handleSendOtp} className="space-y-5">
-            <Input icon={<Mail />} value={email} setValue={setEmail} placeholder="Email address" />
-            <PasswordInput value={password} setValue={setPassword} />
+          <form onSubmit={handleLoginSendOtp} className="space-y-5">
+            <Input
+              icon={<Mail />}
+              value={email}
+              setValue={setEmail}
+              placeholder="Email address"
+              type="email"
+            />
+            <PasswordInput
+              value={password}
+              setValue={setPassword}
+              placeholder="Password"
+            />
 
             {error && <ErrorBox text={error} />}
+            {successMsg && <SuccessBox text={successMsg} />}
 
-            <button className={primaryBtn}>
+            <button type="submit" disabled={loading} className={primaryBtn}>
               {loading ? "Sending OTP..." : "Send OTP"}
+            </button>
+
+            {/* Change Password Link */}
+            <button
+              type="button"
+              onClick={() => switchMode("changePassword")}
+              className="w-full text-center text-green-600 font-semibold underline text-sm"
+            >
+              Change Password?
             </button>
 
             <div className="flex items-center gap-3 my-2">
@@ -174,9 +366,9 @@ export function Auth({ onAuthSuccess }) {
           </form>
         )}
 
-        {/* ================= VERIFY OTP ================= */}
+        {/* ================= LOGIN - VERIFY OTP ================= */}
         {mode === "login" && step === "otp" && (
-          <form onSubmit={handleVerifyOtp} className="space-y-6">
+          <form onSubmit={handleLoginVerifyOtp} className="space-y-6">
             <p className="text-center text-gray-600 text-sm">
               Enter the <b>6-digit</b> OTP sent to <b>{email}</b>
             </p>
@@ -196,25 +388,123 @@ export function Auth({ onAuthSuccess }) {
             </div>
 
             {error && <ErrorBox text={error} />}
+            {successMsg && <SuccessBox text={successMsg} />}
 
-            <button className={primaryBtn}>
+            <button type="submit" disabled={loading} className={primaryBtn}>
               {loading ? "Verifying..." : "Verify & Login"}
             </button>
           </form>
         )}
 
+        {/* ================= CHANGE PASSWORD - SEND OTP ================= */}
+        {mode === "changePassword" && step === "send" && (
+          <form onSubmit={handleChangePasswordSendOtp} className="space-y-5">
+            <Input
+              icon={<Mail />}
+              value={email}
+              setValue={setEmail}
+              placeholder="Email address"
+              type="email"
+            />
+
+            {error && <ErrorBox text={error} />}
+            {successMsg && <SuccessBox text={successMsg} />}
+
+            <button type="submit" disabled={loading} className={primaryBtn}>
+              {loading ? "Sending OTP..." : "Send OTP"}
+            </button>
+          </form>
+        )}
+
+        {/* ================= CHANGE PASSWORD - VERIFY OTP ================= */}
+        {mode === "changePassword" && step === "otp" && (
+          <form onSubmit={handleChangePasswordVerifyOtp} className="space-y-6">
+            <p className="text-center text-gray-600 text-sm">
+              Enter the <b>6-digit</b> OTP sent to <b>{email}</b>
+            </p>
+
+            <div className="flex justify-center gap-3">
+              {otp.map((d, i) => (
+                <input
+                  key={i}
+                  ref={(el) => (otpRefs.current[i] = el)}
+                  maxLength={1}
+                  value={d}
+                  onChange={(e) => handleOtpChange(e.target.value, i)}
+                  onKeyDown={(e) => handleBackspace(e, i)}
+                  className="w-12 h-14 text-center text-xl font-bold rounded-2xl border-2 border-gray-300 focus:border-green-500 focus:ring-2 focus:ring-green-200 outline-none transition"
+                />
+              ))}
+            </div>
+
+            {error && <ErrorBox text={error} />}
+            {successMsg && <SuccessBox text={successMsg} />}
+
+            <button type="submit" disabled={loading} className={primaryBtn}>
+              {loading ? "Verifying..." : "Verify OTP"}
+            </button>
+          </form>
+        )}
+
+        {/* ================= CHANGE PASSWORD - SET NEW PASSWORD ================= */}
+        {mode === "changePassword" && step === "newPassword" && (
+          <form onSubmit={handleSetNewPassword} className="space-y-5">
+            <PasswordInput
+              value={newPassword}
+              setValue={setNewPassword}
+              placeholder="New Password"
+            />
+            <PasswordInput
+              value={confirmNewPassword}
+              setValue={setConfirmNewPassword}
+              placeholder="Confirm New Password"
+            />
+
+            {error && <ErrorBox text={error} />}
+            {successMsg && <SuccessBox text={successMsg} />}
+
+            <button type="submit" disabled={loading} className={primaryBtn}>
+              {loading ? "Changing Password..." : "Change Password"}
+            </button>
+          </form>
+        )}
+
+        {/* ================= FOOTER LINKS ================= */}
         <p className="text-center text-gray-600 mt-6 text-sm">
-          {mode === "signup" ? "Already have an account?" : "New here?"}
-          <button
-            className="ml-1 text-green-600 font-semibold underline"
-            onClick={() => {
-              setMode(mode === "signup" ? "login" : "signup");
-              setStep("send");
-              setError("");
-            }}
-          >
-            {mode === "signup" ? "Send OTP Login" : "Sign Up"}
-          </button>
+          {mode === "signup" ? (
+            <>
+              Already have an account?{" "}
+              <button
+                type="button"
+                className="text-green-600 font-semibold underline"
+                onClick={() => switchMode("login")}
+              >
+                Login
+              </button>
+            </>
+          ) : mode === "changePassword" ? (
+            <>
+              Remember your password?{" "}
+              <button
+                type="button"
+                className="text-green-600 font-semibold underline"
+                onClick={() => switchMode("login")}
+              >
+                Login
+              </button>
+            </>
+          ) : (
+            <>
+              New here?{" "}
+              <button
+                type="button"
+                className="text-green-600 font-semibold underline"
+                onClick={() => switchMode("signup")}
+              >
+                Sign Up
+              </button>
+            </>
+          )}
         </p>
       </div>
     </div>
@@ -237,14 +527,11 @@ const Input = ({ icon, value, setValue, placeholder, type = "text" }) => (
   </div>
 );
 
-/* 🔐 PASSWORD INPUT — EYE ON LEFT, NO LOCK */
-const PasswordInput = ({ value, setValue }) => {
+const PasswordInput = ({ value, setValue, placeholder = "Password" }) => {
   const [show, setShow] = useState(false);
 
   return (
     <div className="flex items-center gap-3 border-2 border-gray-300 p-4 rounded-2xl bg-gray-50 focus-within:border-green-500 transition">
-      
-      {/* 👁️ EYE ICON (LEFT SIDE) */}
       <button
         type="button"
         onClick={() => setShow(!show)}
@@ -253,11 +540,10 @@ const PasswordInput = ({ value, setValue }) => {
         {show ? <EyeOff size={20} /> : <Eye size={20} />}
       </button>
 
-      {/* PASSWORD INPUT */}
       <input
         className="flex-1 bg-transparent outline-none text-sm"
         type={show ? "text" : "password"}
-        placeholder="Password"
+        placeholder={placeholder}
         value={value}
         onChange={(e) => setValue(e.target.value)}
         required
@@ -272,5 +558,11 @@ const ErrorBox = ({ text }) => (
   </p>
 );
 
+const SuccessBox = ({ text }) => (
+  <p className="bg-green-100 text-green-700 border border-green-300 p-3 rounded-lg text-sm text-center">
+    {text}
+  </p>
+);
+
 const primaryBtn =
-  "w-full py-3 rounded-2xl bg-green-600 hover:bg-green-700 text-white font-semibold text-base shadow-lg transition";
+  "w-full py-3 rounded-2xl bg-green-600 hover:bg-green-700 text-white font-semibold text-base shadow-lg transition disabled:opacity-50 disabled:cursor-not-allowed";

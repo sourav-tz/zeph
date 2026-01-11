@@ -47,6 +47,12 @@ function Seller({ userId }) {
     .float-rotate {
       animation: float-rotate 3.5s ease-in-out infinite;
     }
+      .zeph-green-outline {
+  color: white;
+  -webkit-text-stroke: 1.5px #22c55e;
+  text-stroke: 1.5px #22c55e;
+  text-shadow: 0 0 2px rgba(34,197,94,0.35);
+}
   `;
 
   /* ================= FETCH ================= */
@@ -154,9 +160,9 @@ function Seller({ userId }) {
               className="w-10 h-10 float-rotate"
               draggable={false}
             />
-            <h1 className="text-3xl sm:text-4xl font-bold text-white">
-              Zeph
-            </h1>
+            <h1 className="text-4xl font-bold zeph-green-outline">
+  Zeph
+</h1>
           </div>
 
           {/* RIGHT */}
@@ -227,18 +233,18 @@ function Seller({ userId }) {
 
         {/* PRODUCTS GRID */}
         {loading ? (
-  <div className="flex items-center justify-center py-20">
-    <div
-      className="
+          <div className="flex items-center justify-center py-20">
+            <div
+              className="
         w-10 h-10
         border-4 border-green-500
         border-t-transparent
         rounded-full
         animate-spin
       "
-    />
-  </div>
-) : (
+            />
+          </div>
+        ) : (
           <div className="grid gap-6 sm:gap-8 grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 pb-12">
             {filteredProducts.map((p) => (
               <div

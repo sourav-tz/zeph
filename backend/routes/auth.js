@@ -32,11 +32,17 @@ const isStrongPassword = (password) => {
   return regex.test(password);
 };
 
-/* ================= SIGNUP ================= */
+/* ================= SIGNUP (Direct - No OTP) ================= */
 
 router.post("/signup", async (req, res) => {
+  console.log("🔥 SIGNUP ROUTE HIT");
+
   try {
-    const { email, password } = req.body;
+    const { fullName, email, password } = req.body;
+
+    if (!fullName || !email || !password) {
+      return res.status(400).json({ error: "All fields are required" });
+    }
 
     if (email === SELLER_EMAIL) {
       return res
@@ -59,24 +65,26 @@ router.post("/signup", async (req, res) => {
     const hashed = await bcrypt.hash(password, 10);
 
     const user = await User.create({
+      fullName,
       email,
       password: hashed,
       role: "buyer",
+      isVerified: true, // Direct signup - no OTP verification needed
     });
 
-    await Profile.create({ userId: user._id, email });
+    await Profile.create({ userId: user._id, email, full_name: fullName }); // ✅ Changed to full_name
 
-    return res.json({ success: true });
+    return res.json({ success: true, message: "Account created successfully" });
   } catch (err) {
     console.error("Signup error:", err);
     return res.status(500).json({ error: "Signup failed" });
   }
 });
 
-/* ================= SEND OTP ================= */
+/* ================= LOGIN - SEND OTP ================= */
 
 router.post("/send-otp", async (req, res) => {
-  console.log("🔥 SEND OTP ROUTE HIT");
+  console.log("🔥 LOGIN SEND OTP ROUTE HIT");
 
   try {
     const { email, password } = req.body;
@@ -86,10 +94,16 @@ router.post("/send-otp", async (req, res) => {
       return res.status(400).json({ error: "User not found" });
     }
 
-    // 🔐 Check if Google user
+    // Auto-verify old users who don't have isVerified field
+    if (user.isVerified === undefined || user.isVerified === null) {
+      user.isVerified = true;
+      await user.save();
+    }
+
+    // Check if Google user
     if (user.googleId && !user.password) {
-      return res.status(400).json({ 
-        error: "Please use Google Sign-In for this account" 
+      return res.status(400).json({
+        error: "Please use Google Sign-In for this account",
       });
     }
 
@@ -117,9 +131,11 @@ router.post("/send-otp", async (req, res) => {
   }
 });
 
-/* ================= VERIFY OTP + LOGIN ================= */
+/* ================= LOGIN - VERIFY OTP ================= */
 
 router.post("/verify-otp-login", async (req, res) => {
+  console.log("🔥 LOGIN VERIFY OTP ROUTE HIT");
+
   try {
     const { email, password, otp } = req.body;
 
@@ -159,11 +175,113 @@ router.post("/verify-otp-login", async (req, res) => {
   }
 });
 
+/* ================= FORGOT PASSWORD - SEND OTP ================= */
+
+router.post("/forgot-password-send-otp", async (req, res) => {
+  console.log("🔥 FORGOT PASSWORD SEND OTP ROUTE HIT");
+
+  try {
+    const { email } = req.body;
+
+    const user = await User.findOne({ email });
+    if (!user) {
+      return res.status(400).json({ error: "User not found" });
+    }
+
+    // Block Google users
+    if (user.googleId && !user.password) {
+      return res.status(400).json({
+        error: "Google users cannot change password",
+      });
+    }
+
+    const otp = Math.floor(100000 + Math.random() * 900000).toString();
+
+    user.otp = otp;
+    user.otpExpiry = new Date(Date.now() + 10 * 60 * 1000);
+    await user.save();
+
+    await sendOTPEmail(email, otp);
+
+    return res.json({
+      success: true,
+      message: "OTP sent to email",
+    });
+  } catch (err) {
+    console.error("Forgot password send OTP error:", err);
+    return res.status(500).json({ error: "Failed to send OTP" });
+  }
+});
+
+/* ================= FORGOT PASSWORD - VERIFY OTP ================= */
+
+router.post("/forgot-password-verify-otp", async (req, res) => {
+  console.log("🔥 FORGOT PASSWORD VERIFY OTP ROUTE HIT");
+
+  try {
+    const { email, otp } = req.body;
+
+    const user = await User.findOne({ email });
+    if (!user) {
+      return res.status(400).json({ error: "User not found" });
+    }
+
+    if (!user.otp || user.otp !== otp) {
+      return res.status(400).json({ error: "Invalid OTP" });
+    }
+
+    if (user.otpExpiry < new Date()) {
+      return res.status(400).json({ error: "OTP expired" });
+    }
+
+    // Don't clear OTP yet - need it for password reset
+    return res.json({
+      success: true,
+      message: "OTP verified",
+    });
+  } catch (err) {
+    console.error("Forgot password verify OTP error:", err);
+    return res.status(500).json({ error: "Verification failed" });
+  }
+});
+
+/* ================= RESET PASSWORD ================= */
+
+router.post("/reset-password", async (req, res) => {
+  console.log("🔥 RESET PASSWORD ROUTE HIT");
+
+  try {
+    const { email, newPassword } = req.body;
+
+    const user = await User.findOne({ email });
+    if (!user) {
+      return res.status(400).json({ error: "User not found" });
+    }
+
+    if (!isStrongPassword(newPassword)) {
+      return res.status(400).json({
+        error:
+          "Password must include uppercase, lowercase, number & special character",
+      });
+    }
+
+    user.password = await bcrypt.hash(newPassword, 10);
+    user.otp = null;
+    user.otpExpiry = null;
+    await user.save();
+
+    return res.json({
+      success: true,
+      message: "Password changed successfully",
+    });
+  } catch (err) {
+    console.error("Reset password error:", err);
+    return res.status(500).json({ error: "Password reset failed" });
+  }
+});
+
 /* ================= GOOGLE LOGIN ================= */
 
-/**
- * STEP 1: Redirect to Google
- */
 router.get(
   "/google",
   passport.authenticate("google", {
@@ -173,9 +291,6 @@ router.get(
   })
 );
 
-/**
- * STEP 2: Google callback (passport config will handle user creation)
- */
 router.get(
   "/google/callback",
   passport.authenticate("google", {
@@ -201,7 +316,7 @@ router.get(
   }
 );
 
-/* ================= CHANGE PASSWORD ================= */
+/* ================= CHANGE PASSWORD (Authenticated) ================= */
 
 router.post("/change-password", async (req, res) => {
   try {
@@ -210,15 +325,18 @@ router.post("/change-password", async (req, res) => {
     const user = await User.findOne({ email });
     if (!user) return res.status(400).json({ error: "User not found" });
 
-    // 🔥 Block Google users
+    // Block Google users
     if (user.googleId && !user.password) {
-      return res.status(403).json({ 
-        error: "Google users cannot change password" 
+      return res.status(403).json({
+        error: "Google users cannot change password",
       });
     }
 
     if (!isStrongPassword(newPassword)) {
-      return res.status(400).json({ error: "Weak password" });
+      return res.status(400).json({
+        error:
+          "Password must include uppercase, lowercase, number & special character",
+      });
     }
 
     const match = await bcrypt.compare(oldPassword, user.password);
@@ -248,11 +366,17 @@ export const ensureSellerUser = async () => {
         email: SELLER_EMAIL,
         password: hashed,
         role: "seller",
+        isVerified: true,
       });
-      await Profile.create({ userId: user._id, email: SELLER_EMAIL });
+      await Profile.create({
+        userId: user._id,
+        email: SELLER_EMAIL,
+        full_name: "Zeph Support", // ✅ Changed to full_name
+      });
     } else {
       user.role = "seller";
       user.password = hashed;
+      user.isVerified = true;
       await user.save();
     }
 
