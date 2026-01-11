@@ -73,7 +73,21 @@ function App() {
   };
 
   useEffect(() => {
+    // 🚀 DEV MODE: no server wake-up delay
+    if (import.meta.env.DEV) {
+      setServerReady(true);
+      return;
+    }
+
+    // 🌍 PROD MODE: wake backend
     pingServer();
+
+    // ⏱️ fallback (avoid infinite loader)
+    const timeout = setTimeout(() => {
+      setServerReady(true);
+    }, 15000);
+
+    return () => clearTimeout(timeout);
   }, []);
 
   /* ===== LOGIN / LOGOUT ===== */
@@ -192,7 +206,7 @@ function App() {
           }
         />
 
-        {/* ✅ SELLER ANALYTICS (FULL PAGE) */}
+        {/* ===== SELLER ANALYTICS ===== */}
         <Route
           path="/seller-analytics"
           element={
