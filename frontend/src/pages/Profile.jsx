@@ -285,14 +285,31 @@ export function Profile({ userId, onLogout }) {
             ].map((f) => (
               <div key={f.key} className="flex gap-4 bg-gray-50 p-4 rounded-xl">
                 <f.icon className="text-gray-500 mt-1" />
+
                 {isEditing ? (
-                  <input
-                    value={formData[f.key]}
-                    onChange={(e) =>
-                      setFormData({ ...formData, [f.key]: e.target.value })
-                    }
-                    className="flex-1 border p-2 rounded-lg"
-                  />
+                  f.key === "phone" ? (
+                    /* ✅ PHONE → numbers only */
+                    <input
+                      type="tel"
+                      inputMode="numeric"
+                      pattern="[0-9]*"
+                      value={formData.phone}
+                      onChange={(e) => {
+                        const onlyNumbers = e.target.value.replace(/[^0-9]/g, "");
+                        setFormData({ ...formData, phone: onlyNumbers });
+                      }}
+                      className="flex-1 border p-2 rounded-lg"
+                    />
+                  ) : (
+                    /* ✅ OTHER FIELDS → normal input */
+                    <input
+                      value={formData[f.key]}
+                      onChange={(e) =>
+                        setFormData({ ...formData, [f.key]: e.target.value })
+                      }
+                      className="flex-1 border p-2 rounded-lg"
+                    />
+                  )
                 ) : (
                   <div>
                     <p className="text-xs text-gray-400 uppercase">{f.label}</p>

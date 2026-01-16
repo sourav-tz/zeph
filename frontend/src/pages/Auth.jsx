@@ -1,9 +1,12 @@
-import { useState, useRef } from "react";
+import { useState, useRef,useEffect } from "react";
 import { Mail, Eye, EyeOff, User } from "lucide-react";
 
 export function Auth({ onAuthSuccess }) {
   const [mode, setMode] = useState("login"); // login | signup | changePassword
   const [step, setStep] = useState("send"); // send | otp | newPassword
+
+  const [resendTimer, setResendTimer] = useState(30); // resend otp
+const [canResend, setCanResend] = useState(false);
 
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
@@ -19,6 +22,34 @@ export function Auth({ onAuthSuccess }) {
 
   const API_URL = import.meta.env.VITE_API_URL;
   const otpRefs = useRef([]);
+
+  useEffect(() => {
+  if (error || successMsg) {
+    const timer = setTimeout(() => {
+      setError("");
+      setSuccessMsg("");
+    }, 3000); // ⏱️ 2 seconds
+
+    return () => clearTimeout(timer);
+  }
+}, [error, successMsg]);
+
+useEffect(() => {
+  if (step === "otp" && !canResend) {
+    const timer = setInterval(() => {
+      setResendTimer((t) => {
+        if (t <= 1) {
+          clearInterval(timer);
+          setCanResend(true);
+          return 0;
+        }
+        return t - 1;
+      });
+    }, 1000);
+
+    return () => clearInterval(timer);
+  }
+}, [step, canResend]);
 
   /* ================= SIGNUP (Direct - No OTP) ================= */
   const handleSignup = async (e) => {
@@ -68,31 +99,37 @@ export function Auth({ onAuthSuccess }) {
   };
 
   /* ================= LOGIN - SEND OTP ================= */
-  const handleLoginSendOtp = async (e) => {
-    e.preventDefault();
-    setLoading(true);
-    setError("");
-    setSuccessMsg("");
+const handleLoginSendOtp = async (e) => {
+  e.preventDefault();
+  setLoading(true);
+  setError("");
+  setSuccessMsg("");
 
-    try {
-      const res = await fetch(`${API_URL}/api/auth/send-otp`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password }),
-      });
+  try {
+    const res = await fetch(`${API_URL}/api/auth/send-otp`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email, password }),
+    });
 
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error);
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error);
 
-      setStep("otp");
-      setSuccessMsg("OTP sent to your email");
-      setTimeout(() => otpRefs.current[0]?.focus(), 100);
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setLoading(false);
-    }
-  };
+    setStep("otp");
+    setSuccessMsg("OTP sent to your email");
+
+    // 🔥 ADD THESE
+    setResendTimer(30);
+    setCanResend(false);
+    setOtp(Array(6).fill(""));
+
+    setTimeout(() => otpRefs.current[0]?.focus(), 100);
+  } catch (err) {
+    setError(err.message);
+  } finally {
+    setLoading(false);
+  }
+};
 
   /* ================= LOGIN - VERIFY OTP ================= */
   const handleLoginVerifyOtp = async (e) => {
@@ -124,31 +161,37 @@ export function Auth({ onAuthSuccess }) {
   };
 
   /* ================= CHANGE PASSWORD - SEND OTP ================= */
-  const handleChangePasswordSendOtp = async (e) => {
-    e.preventDefault();
-    setLoading(true);
-    setError("");
-    setSuccessMsg("");
+const handleChangePasswordSendOtp = async (e) => {
+  e.preventDefault();
+  setLoading(true);
+  setError("");
+  setSuccessMsg("");
 
-    try {
-      const res = await fetch(`${API_URL}/api/auth/forgot-password-send-otp`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email }),
-      });
+  try {
+    const res = await fetch(`${API_URL}/api/auth/forgot-password-send-otp`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email }),
+    });
 
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error);
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error);
 
-      setStep("otp");
-      setSuccessMsg("OTP sent to your email");
-      setTimeout(() => otpRefs.current[0]?.focus(), 100);
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setLoading(false);
-    }
-  };
+    setStep("otp");
+    setSuccessMsg("OTP sent to your email");
+
+    // 🔥 ADD THESE
+    setResendTimer(30);
+    setCanResend(false);
+    setOtp(Array(6).fill(""));
+
+    setTimeout(() => otpRefs.current[0]?.focus(), 100);
+  } catch (err) {
+    setError(err.message);
+  } finally {
+    setLoading(false);
+  }
+};
 
   /* ================= CHANGE PASSWORD - VERIFY OTP ================= */
   const handleChangePasswordVerifyOtp = async (e) => {
@@ -223,6 +266,67 @@ export function Auth({ onAuthSuccess }) {
       setLoading(false);
     }
   };
+
+
+
+  const handleResendOtpLogin = async () => {
+  setLoading(true);
+  setError("");
+  setSuccessMsg("");
+
+  try {
+    const res = await fetch(`${API_URL}/api/auth/send-otp`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email, password }),
+    });
+
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error);
+
+    setSuccessMsg("OTP resent successfully");
+    setOtp(Array(6).fill(""));
+    otpRefs.current[0]?.focus();
+
+    setResendTimer(30);
+    setCanResend(false);
+  } catch (err) {
+    setError(err.message);
+  } finally {
+    setLoading(false);
+  }
+};
+
+const handleResendOtpChangePassword = async () => {
+  setLoading(true);
+  setError("");
+  setSuccessMsg("");
+
+  try {
+    const res = await fetch(
+      `${API_URL}/api/auth/forgot-password-send-otp`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email }),
+      }
+    );
+
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error);
+
+    setSuccessMsg("OTP resent successfully");
+    setOtp(Array(6).fill(""));
+    otpRefs.current[0]?.focus();
+
+    setResendTimer(30);
+    setCanResend(false);
+  } catch (err) {
+    setError(err.message);
+  } finally {
+    setLoading(false);
+  }
+};
 
   /* ================= OTP INPUT ================= */
   const handleOtpChange = (val, idx) => {
@@ -367,34 +471,64 @@ export function Auth({ onAuthSuccess }) {
         )}
 
         {/* ================= LOGIN - VERIFY OTP ================= */}
-        {mode === "login" && step === "otp" && (
-          <form onSubmit={handleLoginVerifyOtp} className="space-y-6">
-            <p className="text-center text-gray-600 text-sm">
-              Enter the <b>6-digit</b> OTP sent to <b>{email}</b>
-            </p>
+{mode === "login" && step === "otp" && (
+  <form onSubmit={handleLoginVerifyOtp} className="space-y-6">
+    <p className="text-center text-gray-600 text-sm">
+      Enter the <b>6-digit</b> OTP sent to <b>{email}</b>
+    </p>
 
-            <div className="flex justify-center gap-3">
-              {otp.map((d, i) => (
-                <input
-                  key={i}
-                  ref={(el) => (otpRefs.current[i] = el)}
-                  maxLength={1}
-                  value={d}
-                  onChange={(e) => handleOtpChange(e.target.value, i)}
-                  onKeyDown={(e) => handleBackspace(e, i)}
-                  className="w-12 h-14 text-center text-xl font-bold rounded-2xl border-2 border-gray-300 focus:border-green-500 focus:ring-2 focus:ring-green-200 outline-none transition"
-                />
-              ))}
-            </div>
+    {/* OTP INPUTS */}
+    <div className="flex justify-center gap-3">
+      {otp.map((d, i) => (
+        <input
+          key={i}
+          ref={(el) => (otpRefs.current[i] = el)}
+          maxLength={1}
+          inputMode="numeric"
+          pattern="[0-9]*"
+          value={d}
+          onChange={(e) => handleOtpChange(e.target.value, i)}
+          onKeyDown={(e) => handleBackspace(e, i)}
+          className="
+            w-12 h-14
+            text-center text-xl font-bold
+            rounded-2xl
+            border-2 border-gray-300
+            focus:border-green-500
+            focus:ring-2 focus:ring-green-200
+            outline-none transition
+          "
+        />
+      ))}
+    </div>
 
-            {error && <ErrorBox text={error} />}
-            {successMsg && <SuccessBox text={successMsg} />}
+    {/* ERROR / SUCCESS */}
+    {error && <ErrorBox text={error} />}
+    {successMsg && <SuccessBox text={successMsg} />}
 
-            <button type="submit" disabled={loading} className={primaryBtn}>
-              {loading ? "Verifying..." : "Verify & Login"}
-            </button>
-          </form>
-        )}
+    {/* VERIFY BUTTON */}
+    <button type="submit" disabled={loading} className={primaryBtn}>
+      {loading ? "Verifying..." : "Verify & Login"}
+    </button>
+
+    {/* 🔁 RESEND OTP */}
+    <div className="text-center text-sm">
+      {canResend ? (
+        <button
+          type="button"
+          onClick={handleResendOtpLogin}
+          className="text-green-600 font-semibold underline"
+        >
+          Resend OTP
+        </button>
+      ) : (
+        <span className="text-gray-400">
+          Resend OTP in {resendTimer}s
+        </span>
+      )}
+    </div>
+  </form>
+)}
 
         {/* ================= CHANGE PASSWORD - SEND OTP ================= */}
         {mode === "changePassword" && step === "send" && (
@@ -416,35 +550,76 @@ export function Auth({ onAuthSuccess }) {
           </form>
         )}
 
-        {/* ================= CHANGE PASSWORD - VERIFY OTP ================= */}
-        {mode === "changePassword" && step === "otp" && (
-          <form onSubmit={handleChangePasswordVerifyOtp} className="space-y-6">
-            <p className="text-center text-gray-600 text-sm">
-              Enter the <b>6-digit</b> OTP sent to <b>{email}</b>
-            </p>
+{/* ================= CHANGE PASSWORD - VERIFY OTP ================= */}
+{mode === "changePassword" && step === "otp" && (
+  <form
+    onSubmit={handleChangePasswordVerifyOtp}
+    className="space-y-5 sm:space-y-6"
+  >
+    {/* INFO TEXT */}
+    <p className="text-center text-gray-600 text-xs sm:text-sm leading-relaxed">
+      Enter the <b>6-digit</b> OTP sent to <br />
+      <b className="break-all">{email}</b>
+    </p>
 
-            <div className="flex justify-center gap-3">
-              {otp.map((d, i) => (
-                <input
-                  key={i}
-                  ref={(el) => (otpRefs.current[i] = el)}
-                  maxLength={1}
-                  value={d}
-                  onChange={(e) => handleOtpChange(e.target.value, i)}
-                  onKeyDown={(e) => handleBackspace(e, i)}
-                  className="w-12 h-14 text-center text-xl font-bold rounded-2xl border-2 border-gray-300 focus:border-green-500 focus:ring-2 focus:ring-green-200 outline-none transition"
-                />
-              ))}
-            </div>
+    {/* OTP INPUTS */}
+    <div className="flex justify-center gap-2 sm:gap-3">
+      {otp.map((d, i) => (
+        <input
+          key={i}
+          ref={(el) => (otpRefs.current[i] = el)}
+          maxLength={1}
+          inputMode="numeric"
+          pattern="[0-9]*"
+          value={d}
+          onChange={(e) => handleOtpChange(e.target.value, i)}
+          onKeyDown={(e) => handleBackspace(e, i)}
+          className="
+            w-10 h-12 sm:w-12 sm:h-14
+            text-center
+            text-lg sm:text-xl font-bold
+            rounded-xl sm:rounded-2xl
+            border-2 border-gray-300
+            focus:border-green-500
+            focus:ring-2 focus:ring-green-200
+            outline-none
+            transition
+          "
+        />
+      ))}
+    </div>
 
-            {error && <ErrorBox text={error} />}
-            {successMsg && <SuccessBox text={successMsg} />}
+    {/* ERROR / SUCCESS */}
+    {error && <ErrorBox text={error} />}
+    {successMsg && <SuccessBox text={successMsg} />}
 
-            <button type="submit" disabled={loading} className={primaryBtn}>
-              {loading ? "Verifying..." : "Verify OTP"}
-            </button>
-          </form>
-        )}
+    {/* VERIFY BUTTON */}
+    <button
+      type="submit"
+      disabled={loading}
+      className={`${primaryBtn} mt-2`}
+    >
+      {loading ? "Verifying..." : "Verify OTP"}
+    </button>
+
+    {/* 🔁 RESEND OTP */}
+    <div className="text-center text-sm">
+      {canResend ? (
+        <button
+          type="button"
+          onClick={handleResendOtpChangePassword}
+          className="text-green-600 font-semibold underline"
+        >
+          Resend OTP
+        </button>
+      ) : (
+        <span className="text-gray-400">
+          Resend OTP in {resendTimer}s
+        </span>
+      )}
+    </div>
+  </form>
+)}
 
         {/* ================= CHANGE PASSWORD - SET NEW PASSWORD ================= */}
         {mode === "changePassword" && step === "newPassword" && (
